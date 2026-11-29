@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sigilo en la bodega</title>
 <meta name="description" content="Puzzle de sigilo por turnos. Mendoza, 1974: seguí a la banda del Zorro Funes sin que te vean.">
-<meta name="theme-color" content="#12162b">
+<meta name="theme-color" content="#17142a">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11,28 +11,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sigilo">
-<title>Sigilo en la bodega</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500;1,6..96,700&family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <style>
-/* Etiqueta de vino de noche: el tablero ocupa toda la pantalla; arriba la etiqueta del nivel y el sello de lacre, abajo una botonera flotante */
+/* Interfaz "moderna y simple", al estilo de Lara Croft GO: una sola familia tipográfica (Archivo, con su eje de ancho),
+   colores planos, botones sólidos y redondos, nada de vidrio ni filetes dorados. El tablero manda. */
 :root {
-  --night: #12162b;
-  --dusk: #3a3f63;
-  --horizon: #8b6c7c;
-  --panel: rgba(13, 16, 32, 0.86);
-  --parch: #efe3c8;
-  --parch-ink: #2b2117;
-  --muted: #a7acc6;
-  --gold: #d8b25e;
-  --gold-hi: #f1d690;
-  --malbec: #7a1f36;
-  --malbec-hi: #a8354f;
-  --line: rgba(216, 178, 94, 0.32);
-  --display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
-  --label: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --night: #17142a;          /* cielo de fondo cuando no hay tablero */
+  --ink: #1f1b33;            /* paneles: ciruela muy oscuro, sólido */
+  --ink-2: #2b2645;
+  --bone: #f4eee2;           /* texto e íconos sobre oscuro; botones claros */
+  --bone-dim: #b9b2c9;
+  --malbec: #9b2546;         /* acción principal */
+  --malbec-dk: #6e1531;
+  --gold: #f2b431;           /* pista, racimos, salida */
+  --gold-dk: #b9811a;
+  --alert: #e5574a;          /* la mirada de la banda */
+  --dusk: #3a2f5c;
+  --horizon: #8b5c74;
+  --font: "Archivo", "Arial Narrow", system-ui, sans-serif;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -40,12 +38,12 @@
 html, body { height: 100%; }
 body {
   margin: 0; overflow: hidden;
-  background: var(--night); color: var(--parch);
-  font-family: var(--body); font-size: 15px;
+  background: var(--night); color: var(--bone);
+  font-family: var(--font); font-size: 16px; font-variation-settings: "wdth" 100;
   -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
-button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .app { position: relative; height: 100%; overflow: hidden; }
 
 /* ---------- escena ---------- */
@@ -135,297 +133,281 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .stage[data-sky="fiesta"]::before, .stage[data-sky="fiesta"]::after { animation: none; } .stage[data-sky="fiesta"]::after { opacity: .5; } }
 canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
-/* ---------- etiqueta del nivel y sello ---------- */
+/* ---------- arriba: número y nombre del nivel, movidas y menú ---------- */
 .hud {
   position: absolute; left: 0; right: 0; top: 0; z-index: 3;
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 26px;
-  background: linear-gradient(180deg, rgba(18,22,43,.92) 0%, rgba(18,22,43,.55) 60%, rgba(18,22,43,0) 100%);
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 18px;
   pointer-events: none;
 }
-.plate { min-width: 0; }
-.eyebrow {
-  font-family: var(--label); font-weight: 600; font-size: 12px;
-  letter-spacing: .22em; text-transform: uppercase; color: var(--gold);
+.plate { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.lv-badge {
+  flex-shrink: 0; width: 46px; height: 46px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--bone); color: var(--ink);
+  font-weight: 800; font-size: 22px; font-variation-settings: "wdth" 112; font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 0 rgba(0,0,0,.28);
 }
+.lv-text { min-width: 0; }
 .hud h1 {
-  font-family: var(--display); font-style: italic; font-weight: 700;
-  font-size: clamp(26px, 7vw, 36px); line-height: 1.02; margin: 4px 0 8px;
-  color: var(--parch); text-wrap: balance;
-  text-shadow: 0 2px 14px rgba(0,0,0,.45);
+  margin: 0; font-weight: 800; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.05;
+  font-variation-settings: "wdth" 108; letter-spacing: -.01em;
+  text-shadow: 0 2px 10px rgba(0,0,0,.55);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.flourish { display: flex; align-items: center; gap: 8px; width: 150px; max-width: 60vw; }
-.flourish::before, .flourish::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
-.flourish::after { background: linear-gradient(90deg, var(--gold), transparent); }
-.flourish i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--gold); }
-
-.seal {
-  flex-shrink: 0; width: 76px; height: 76px; border-radius: 50%;
-  display: grid; place-content: center; text-align: center;
-  background: radial-gradient(circle at 35% 30%, var(--malbec-hi), var(--malbec) 58%, #4d1022 100%);
-  box-shadow: 0 0 0 3px rgba(122,31,54,.55), 0 0 0 4px var(--gold), 0 8px 22px rgba(0,0,0,.45), inset 0 0 0 7px rgba(0,0,0,.14), inset 0 0 0 8px rgba(241,214,144,.35);
-  font-variant-numeric: tabular-nums;
+.lv-chap { margin-top: 3px; font-size: 14px; font-weight: 500; color: var(--bone-dim); text-shadow: 0 1px 6px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.counter {
+  flex-shrink: 0; text-align: right; line-height: 1; padding-top: 2px;
+  font-variant-numeric: tabular-nums; text-shadow: 0 2px 10px rgba(0,0,0,.55);
 }
-.seal b { font-family: var(--label); font-weight: 600; font-size: 30px; line-height: 1; color: var(--parch); }
-.seal span { font-family: var(--label); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-hi); margin-top: 2px; }
+.counter b { display: block; font-weight: 900; font-size: 34px; font-variation-settings: "wdth" 112; }
+.counter span { font-size: 13px; font-weight: 500; color: var(--bone-dim); }
+.menu-btn {
+  pointer-events: auto; flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.3);
+}
+.menu-btn svg { width: 22px; height: 22px; stroke: var(--bone); fill: none; stroke-width: 2.4; stroke-linecap: round; }
 
-/* ---------- botonera ---------- */
+/* ---------- abajo: botones sólidos y redondos ---------- */
 .dock {
   position: absolute; left: 50%; transform: translateX(-50%); z-index: 3;
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  width: min(480px, calc(100% - 32px));
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
-  padding: 8px 8px 7px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 26px;
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 12px 30px rgba(0,0,0,.4);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  max-width: calc(100% - 20px);
 }
 .db {
-  display: grid; justify-items: center; gap: 4px; padding: 2px 0 0;
-  background: none; border: 0; cursor: pointer;
+  position: relative; display: grid; place-items: center; gap: 0;
+  width: 56px; height: 56px; padding: 0; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--bone); color: var(--ink);
+  box-shadow: 0 5px 0 rgba(0,0,0,.32);
+  transition: transform .08s, box-shadow .08s;
 }
-.db .ic {
-  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--line); background: rgba(255,255,255,.03);
-  transition: background .15s, transform .1s;
+.db svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.db .lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.db:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.32); }
+.db:disabled { opacity: .38; cursor: default; }
+.db.gold { background: var(--gold); }
+.db[aria-pressed="true"] { background: var(--ink); color: var(--bone); box-shadow: 0 5px 0 rgba(0,0,0,.32), inset 0 0 0 3px var(--bone); }
+/* acciones especiales del nivel (piedra, quedarse): píldora con nombre, para que se entienda qué hacen */
+.db.pill { width: auto; padding: 0 18px 0 14px; border-radius: 28px; grid-auto-flow: column; gap: 8px; background: var(--malbec); color: var(--bone); }
+.db.pill .lb { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-weight: 700; font-size: 15px; }
+.db.pill .cnt { min-width: 22px; height: 22px; border-radius: 11px; background: var(--bone); color: var(--malbec); font-weight: 800; font-size: 13px; line-height: 22px; text-align: center; }
+.db.pill.on { background: var(--gold); color: var(--ink); }
+.db.pill.on .cnt { background: var(--ink); color: var(--gold); }
+.db.pill.glow { box-shadow: 0 5px 0 rgba(0,0,0,.32), 0 0 0 4px var(--gold); }
+@media (max-width: 420px) {
+  .dock { gap: 8px; }
+  .db { width: 50px; height: 50px; }
+  .db svg { width: 22px; height: 22px; }
+  .db.pill { padding: 0 14px 0 11px; }
 }
-.db svg { width: 21px; height: 21px; stroke: var(--gold-hi); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.db .lb { font-family: var(--label); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.db:hover .ic { background: rgba(216,178,94,.12); }
-/* con seis botones en un celular angosto: íconos y letras más chicos para que no se pisen */
-@media (max-width: 440px) {
-  .db .lb { letter-spacing: .02em; white-space: nowrap; font-size: 9.5px; }
-  .dock:has(> .db:not([hidden]):nth-of-type(6)) .db .ic { width: 40px; height: 40px; }
-  .dock:has(> .db:not([hidden]):nth-of-type(6)) { gap: 1px; padding-left: 4px; padding-right: 4px; width: calc(100% - 20px); }
-}
-.db:active .ic { transform: scale(.94); }
-.db:disabled { opacity: .32; cursor: default; }
-.db.gold .ic { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; }
-.db.gold svg { stroke: #2b1e08; }
-.db.gold .lb { color: var(--gold-hi); }
-.db[aria-pressed="true"] .ic { background: rgba(216,178,94,.22); border-color: var(--gold); }
 
-/* ---------- nota del nivel ---------- */
+/* ---------- consejo del nivel ---------- */
 .tip {
-  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%) rotate(-.6deg);
-  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
-  width: min(440px, calc(100% - 32px));
-  background: var(--parch); color: var(--parch-ink);
-  border-radius: 4px; padding: 12px 14px 14px;
-  box-shadow: 0 10px 26px rgba(0,0,0,.4);
+  position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: min(460px, calc(100% - 28px));
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
+  background: var(--ink); color: var(--bone);
+  border-radius: 16px; padding: 14px 10px 14px 14px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.28);
   transition: opacity .3s;
 }
-.tip::after { /* esquina doblada */
-  content: ""; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px;
-  background: linear-gradient(135deg, #d8c9a6 50%, var(--night) 50%); border-top-left-radius: 3px;
-}
-.nt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.nt-head span { font-family: var(--label); font-weight: 600; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--malbec); }
-.nt-head button { background: none; border: 0; padding: 2px 6px; font-size: 20px; line-height: 1; color: #7a6a52; cursor: pointer; }
-.tip p { margin: 0; font-size: 15px; line-height: 1.45; }
+.tip-ic { width: 30px; height: 30px; border-radius: 50%; background: var(--gold); display: grid; place-items: center; }
+.tip-ic svg { width: 18px; height: 18px; stroke: var(--ink); fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.tip p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+.tip button { background: none; border: 0; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.tip button svg { width: 16px; height: 16px; stroke: var(--bone-dim); stroke-width: 2.4; stroke-linecap: round; }
 
 .toast {
   position: absolute; z-index: 4; left: 50%; transform: translateX(-50%);
-  top: calc(104px + env(safe-area-inset-top, 0px));
-  background: var(--malbec); color: var(--parch); border: 1px solid var(--gold);
-  border-radius: 999px; padding: 8px 16px; font-size: 14px; white-space: nowrap;
-  max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
-  box-shadow: 0 8px 20px rgba(0,0,0,.4);
+  top: calc(84px + env(safe-area-inset-top, 0px));
+  background: var(--gold); color: var(--ink); font-weight: 700; font-size: 15px;
+  border-radius: 999px; padding: 10px 18px; max-width: calc(100% - 28px); text-align: center;
+  box-shadow: 0 5px 0 rgba(0,0,0,.28);
 }
 
 /* ---------- capas ---------- */
 .overlay {
   position: absolute; inset: 0; z-index: 5; display: grid; place-items: center;
-  padding: 16px; background: rgba(9, 11, 24, .62);
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-  overflow-y: auto;
+  padding: 20px; background: rgba(23, 20, 42, .9); overflow-y: auto;
 }
 .row { display: flex; gap: 10px; }
 .row > * { flex: 1; }
 .btn-main, .btn-alt {
-  border-radius: 999px; padding: 12px 14px; cursor: pointer;
-  font-family: var(--label); font-weight: 600; font-size: 15px; letter-spacing: .12em; text-transform: uppercase;
+  border-radius: 999px; padding: 15px 18px; cursor: pointer; border: 0;
+  font-weight: 800; font-size: 17px; font-variation-settings: "wdth" 108;
+  box-shadow: 0 5px 0 rgba(0,0,0,.3); transition: transform .08s, box-shadow .08s;
 }
-.btn-main { background: var(--malbec); color: var(--parch); border: 1px solid var(--malbec-hi); box-shadow: inset 0 0 0 2px rgba(241,214,144,.18); }
-.btn-main:hover { background: var(--malbec-hi); }
-.btn-alt { background: transparent; color: inherit; border: 1px solid currentColor; opacity: .85; }
+.btn-main { background: var(--malbec); color: var(--bone); box-shadow: 0 5px 0 var(--malbec-dk); }
+.btn-alt { background: var(--ink-2); color: var(--bone); }
+.btn-main:active, .btn-alt:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
 
-/* etiqueta de vino (victoria) */
-.label {
-  width: min(360px, 100%); text-align: center; color: var(--parch-ink);
-  background: var(--parch); border-radius: 6px; padding: 26px 22px 22px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.5), inset 0 0 0 6px var(--parch), inset 0 0 0 7px #9b7a3c, inset 0 0 0 9px var(--parch), inset 0 0 0 10px #9b7a3c;
-}
-.label .vint { font-family: var(--label); font-weight: 600; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #8a6a2e; }
-.label h2 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 38px; margin: 6px 0 4px; color: var(--malbec); line-height: 1.05; }
-.grapes { display: flex; justify-content: center; gap: 6px; margin: 8px 0 10px; }
-.grapes svg { width: 34px; height: 40px; }
-.grapes .off { opacity: .22; filter: grayscale(1); }
-.label p { margin: 0 auto 6px; max-width: 30ch; line-height: 1.45; }
-.label .verdict { display: inline-block; font-family: var(--label); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #6e5226; border-top: 1px solid #c5a96e; border-bottom: 1px solid #c5a96e; padding: 3px 10px; margin: 4px 0 18px; }
-.label .btn-alt { color: var(--parch-ink); }
+/* nivel superado */
+.result { width: min(380px, 100%); text-align: center; }
+.result h2 { margin: 0; font-weight: 900; font-size: clamp(40px, 12vw, 58px); line-height: .95; font-variation-settings: "wdth" 116; letter-spacing: -.02em; }
+.grapes { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin: 22px 0 18px; }
+.grapes svg { width: 52px; height: 62px; filter: drop-shadow(0 4px 0 rgba(0,0,0,.3)); }
+.grapes svg:nth-child(2) { width: 64px; height: 76px; }
+.grapes .off { opacity: .25; filter: grayscale(1); }
+.stats { display: flex; justify-content: center; gap: 28px; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.stats div { display: grid; }
+.stats b { font-weight: 900; font-size: 30px; font-variation-settings: "wdth" 112; }
+.stats span { font-size: 14px; color: var(--bone-dim); }
+.result p { margin: 0 auto 22px; max-width: 30ch; color: var(--bone-dim); line-height: 1.45; }
 
-/* lacre (derrota) */
-.caught { width: min(360px, 100%); text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 0 22px 22px; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
-.caught .big-seal {
-  width: 88px; height: 88px; margin: -44px auto 10px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 35% 30%, var(--malbec-hi), var(--malbec) 60%, #4d1022);
-  box-shadow: 0 0 0 4px var(--night), 0 0 0 5px var(--gold), 0 10px 24px rgba(0,0,0,.5);
-}
-.caught .big-seal svg { width: 40px; height: 40px; stroke: var(--gold-hi); fill: none; stroke-width: 1.6; }
-.caught h2 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 30px; margin: 0 0 6px; line-height: 1.1; text-wrap: balance; }
-.caught p { color: var(--muted); line-height: 1.45; margin: 0 0 18px; }
-.overlay.caught-wrap { padding-top: 64px; }
+/* te vieron */
+#lostBox { background: rgba(110, 21, 49, .86); }
+.caught { width: min(380px, 100%); text-align: center; }
+.caught .eye { width: 74px; height: 74px; margin: 0 auto 14px; border-radius: 50%; background: var(--bone); display: grid; place-items: center; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.caught .eye svg { width: 40px; height: 40px; stroke: var(--malbec); fill: none; stroke-width: 2.2; }
+.caught h2 { margin: 0 0 10px; font-weight: 900; font-size: clamp(30px, 8.5vw, 42px); line-height: 1; font-variation-settings: "wdth" 112; text-wrap: balance; }
+.caught p { color: #f1d9df; line-height: 1.5; margin: 0 auto 22px; max-width: 34ch; }
+.caught .btn-main { background: var(--bone); color: var(--malbec-dk); box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.caught .btn-alt { background: var(--malbec-dk); }
 
 /* cartel de capítulo */
-.chapter { text-align: center; max-width: 460px; padding: 0 8px; }
-.chapter .eyebrow { font-size: 13px; }
-.chapter h2 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(34px, 9vw, 52px); line-height: 1.02; margin: 10px 0 14px; text-wrap: balance; }
-.chapter .flourish { margin: 0 auto 16px; width: 180px; }
-.chapter p { font-size: 17px; line-height: 1.55; color: #d7d3e6; margin: 0 auto 26px; max-width: 38ch; }
-.chapter .btn-main { min-width: 200px; }
-#chapBox { background: radial-gradient(ellipse at center, rgba(18,22,43,.86), rgba(9,11,24,.96)); }
-#chapBox.has-art { background: linear-gradient(180deg, rgba(9,11,24,.35) 0%, rgba(9,11,24,.55) 40%, rgba(9,11,24,.94) 78%), var(--art) center / cover no-repeat, var(--night); place-items: end center; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
-#chapBox.has-art .chapter p { color: #ece6f6; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
-#chapBox.has-art .chapter h2 { text-shadow: 0 3px 18px rgba(0,0,0,.6); }
+.chapter { width: min(520px, 100%); text-align: left; }
+.chap-num { display: inline-block; background: var(--bone); color: var(--ink); font-weight: 800; font-size: 15px; border-radius: 8px; padding: 5px 10px; }
+.chapter h2 { margin: 12px 0 14px; font-weight: 900; font-size: clamp(40px, 11vw, 66px); line-height: .95; font-variation-settings: "wdth" 116; letter-spacing: -.02em; text-wrap: balance; }
+.chapter p { font-size: 17px; line-height: 1.55; color: #e6e0ef; margin: 0 0 26px; max-width: 40ch; }
+.chapter .btn-main { min-width: 210px; }
+#chapBox { background: var(--night); }
+#chapBox.has-art { background: linear-gradient(180deg, rgba(23,20,42,.1) 0%, rgba(23,20,42,.35) 38%, rgba(23,20,42,.96) 74%), var(--art) center top / cover no-repeat, var(--night); place-items: end center; padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
+#chapBox.has-art .chapter h2, #chapBox.has-art .chapter p { text-shadow: 0 2px 14px rgba(0,0,0,.6); }
 
-/* botón de la piedra */
-.db.stone .ic { position: relative; }
-.db.stone .cnt { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold-hi, #f1d07a); color: #2b2117; font: 700 11px/18px var(--label, sans-serif); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
-.db.stone.on .ic { background: rgba(241,208,122,.25); box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset; }
-.db.stone:disabled .cnt { opacity: .5; }
-.db.stay.glow .ic { box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset, 0 0 14px rgba(241,208,122,.6); }
-
-/* postal del lugar */
+/* postal del lugar: aparece un momento al empezar */
 .postal {
-  position: absolute; z-index: 4; left: 16px; top: calc(118px + env(safe-area-inset-top, 0px));
-  width: min(300px, calc(100% - 32px)); padding: 8px 8px 10px; border-radius: 4px;
-  background: #f4ead2; color: var(--parch-ink); box-shadow: 0 16px 36px rgba(0,0,0,.5);
-  transform: rotate(-2.2deg) translateX(-130%); opacity: 0; cursor: pointer;
-  transition: transform .55s cubic-bezier(.2,.9,.25,1.15), opacity .4s;
+  position: absolute; z-index: 4; left: 14px; top: calc(80px + env(safe-area-inset-top, 0px));
+  width: min(260px, calc(100% - 28px)); margin: 0; border-radius: 14px; overflow: hidden;
+  background: var(--ink); box-shadow: 0 6px 0 rgba(0,0,0,.28); cursor: pointer;
+  transform: translateX(-120%); transition: transform .45s cubic-bezier(.2,.9,.25,1.1), opacity .35s;
 }
-.postal.in { transform: rotate(-2.2deg) translateX(0); opacity: 1; }
-.postal.out { transform: rotate(-6deg) translate(-40%, -20px); opacity: 0; }
-.postal img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 2px; background: #2a2f52; }
-.postal .pc-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 4px 0; }
-.postal strong { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 19px; line-height: 1.1; }
-.postal small { font-family: var(--label); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8a6a2e; white-space: nowrap; }
-.postal::before { /* estampilla */
-  content: ""; position: absolute; right: 14px; top: 14px; width: 34px; height: 40px; border-radius: 2px;
-  background: radial-gradient(circle at 50% 42%, #d8b25e 0 9px, transparent 10px), var(--malbec);
-  box-shadow: 0 0 0 3px #f4ead2, 0 0 0 4px rgba(122,31,54,.4); opacity: .92;
-}
+.postal.in { transform: none; }
+.postal.out { transform: translateX(-120%); opacity: 0; }
+.postal img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: var(--ink-2); }
+.postal .pc-cap { padding: 9px 12px 11px; display: grid; gap: 1px; }
+.postal strong { font-weight: 800; font-size: 16px; line-height: 1.15; }
+.postal small { font-size: 13px; color: var(--bone-dim); }
 
-/* botón para instalar */
+/* instalar */
 .install { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.install svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.pk-install { justify-self: center; margin-top: 4px; min-width: 240px; }
-.ios-help { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; text-align: center; }
-.ios-help h2 { font-family: var(--display); font-style: italic; font-size: 28px; margin: 4px 0 10px; }
-.ios-help ol { text-align: left; line-height: 1.6; color: #d7d3e6; padding-left: 22px; margin: 0 0 18px; }
-.ios-help svg { width: 18px; height: 18px; vertical-align: -3px; stroke: var(--gold-hi); fill: var(--gold-hi); stroke-width: 1.8; }
+.install svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ios-help { width: min(380px, 100%); background: var(--ink); border-radius: 22px; padding: 24px; box-shadow: 0 6px 0 rgba(0,0,0,.3); }
+.ios-help h2 { font-weight: 900; font-size: 26px; line-height: 1.05; margin: 0 0 4px; font-variation-settings: "wdth" 110; }
+.ios-help .who { color: var(--bone-dim); font-size: 14px; margin: 0 0 14px; }
+.ios-help ol { line-height: 1.6; padding-left: 22px; margin: 0 0 18px; }
+.ios-help svg { width: 18px; height: 18px; vertical-align: -3px; stroke: var(--gold); fill: var(--gold); stroke-width: 1.8; }
 .ios-help svg path { fill: none; }
 
-/* hoja de ruta (niveles) */
-.sheet { place-items: end center; padding: 0; }
-.route {
-  width: min(560px, 100%); max-height: 88%; overflow-y: auto;
-  background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0;
-  padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+/* ---------- menú: niveles por capítulo ---------- */
+.sheet { place-items: stretch; padding: 0; background: var(--night); }
+.route { width: min(720px, 100%); margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.route-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.route-top h2 { margin: 0; font-weight: 900; font-size: 32px; font-variation-settings: "wdth" 114; }
+.close-btn { width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer; background: var(--bone); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.close-btn svg { width: 20px; height: 20px; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; }
+.lvls { list-style: none; margin: 0; padding: 0; }
+.chap-block { margin: 18px 0 6px; }
+.chap-head { position: relative; height: 92px; border-radius: 16px; overflow: hidden; background: var(--ink-2) center / cover no-repeat; display: flex; align-items: flex-end; padding: 10px 14px; }
+.chap-head::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(23,20,42,.9), rgba(23,20,42,.25)); }
+.chap-head span { position: relative; font-weight: 800; font-size: 21px; font-variation-settings: "wdth" 110; line-height: 1.05; }
+.chap-head small { display: block; font-weight: 500; font-size: 13px; color: var(--bone-dim); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 10px; }
+.tile {
+  display: grid; gap: 4px; justify-items: start; text-align: left; padding: 10px 10px 9px; min-height: 92px;
+  border: 0; border-radius: 14px; cursor: pointer; background: var(--ink-2); color: var(--bone);
+  box-shadow: 0 4px 0 rgba(0,0,0,.3);
 }
-.route h2 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 30px; margin: 2px 0 14px; }
-.tt-head, .tt-row { display: grid; grid-template-columns: 34px 1fr 52px 64px; gap: 10px; align-items: center; }
-.tt-head { font-family: var(--label); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); padding: 0 10px 6px; border-bottom: 1px solid var(--line); }
-.tt-head span:nth-child(n+3), .tt-row .num { text-align: right; }
-.lvls { list-style: none; margin: 0 0 14px; padding: 0; }
-.tt-row {
-  width: 100%; background: none; border: 0; border-bottom: 1px dashed rgba(216,178,94,.2);
-  padding: 11px 10px; text-align: left; cursor: pointer; border-radius: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.tt-row:hover { background: rgba(216,178,94,.07); }
-.tt-row[aria-current="true"] { background: rgba(122,31,54,.35); box-shadow: inset 3px 0 0 var(--gold); }
-.tt-row .n { font-family: var(--label); font-weight: 600; font-size: 18px; color: var(--gold); width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; }
-.tt-row .t { min-width: 0; display: flex; align-items: center; gap: 10px; }
-.tt-row .tx { min-width: 0; }
-.tt-row .thumb { width: 56px; height: 34px; object-fit: cover; border-radius: 3px; flex-shrink: 0; box-shadow: 0 0 0 1px var(--line); }
-.tt-row .t strong { display: block; font-family: var(--display); font-style: italic; font-size: 18px; font-weight: 500; }
-.tt-row .t small { font-family: var(--label); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.tt-row .num { font-family: var(--label); font-size: 17px; }
-.tt-row .num.best { color: var(--gold-hi); }
-.note { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0 0 12px; }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin: 0 0 16px; }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.tile .n { font-weight: 900; font-size: 26px; line-height: 1; font-variation-settings: "wdth" 112; font-variant-numeric: tabular-nums; }
+.tile .t { font-size: 12.5px; font-weight: 600; line-height: 1.2; color: var(--bone-dim); }
+.tile .g { display: flex; gap: 2px; margin-top: auto; }
+.tile .g i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.14); }
+.tile .g i.on { background: var(--gold); }
+.tile[aria-current="true"] { background: var(--bone); color: var(--ink); }
+.tile[aria-current="true"] .t { color: #4a4460; }
+.tile:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--bone-dim); margin: 22px 0 14px; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.route-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.route-actions > * { flex: 1 1 160px; }
 
-/* ---------- elegir personaje ---------- */
+/* ---------- portada ---------- */
 .picker {
-  position: fixed; inset: 0; z-index: 10; overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 30%, #2a2f52 0%, var(--night) 70%);
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
-  display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 10; overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 55% at 70% 62%, #3a2a55 0%, transparent 70%),
+    linear-gradient(180deg, #120f24 0%, #241c3f 58%, #5a2c4a 100%);
+  display: grid; grid-template-rows: auto 1fr auto;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
 }
-.pk-inner { width: min(560px, 100%); display: grid; gap: 10px; text-align: center; }
-.pk-inner h2 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(30px, 8vw, 44px); margin: 2px 0 0; line-height: 1.05; text-wrap: balance; }
-.pk-inner .flourish { margin: 4px auto 2px; width: 160px; }
-.pk-inner > p { margin: 0 auto; color: #cfcbe0; max-width: 42ch; line-height: 1.5; }
-#pkCanvas { width: 100%; height: clamp(200px, 38vh, 360px); display: block; }
-.pk-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ticket {
-  position: relative; display: grid; grid-template-columns: 30px 1fr; text-align: left; cursor: pointer;
-  background: var(--parch); color: var(--parch-ink); border: 0; border-radius: 8px; padding: 0; overflow: hidden;
-  box-shadow: 0 10px 24px rgba(0,0,0,.35);
-  -webkit-mask: radial-gradient(circle 7px at 30px 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 7px at 30px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
-          mask: radial-gradient(circle 7px at 30px 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 7px at 30px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
-  transition: transform .15s;
+.logo { position: relative; z-index: 1; margin: 0; line-height: .82; font-weight: 900; letter-spacing: -.035em; }
+.logo .w1 { display: block; font-size: clamp(64px, 21vw, 132px); font-variation-settings: "wdth" 125; color: var(--bone); }
+.logo .w2 { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: clamp(25px, 7.4vw, 46px); font-weight: 700; letter-spacing: -.01em; font-variation-settings: "wdth" 100; color: var(--bone); }
+/* la flecha roja: la misma que marca hacia dónde mira la banda en el tablero */
+.logo .w2::before { content: ""; width: .62em; height: .62em; background: var(--alert); clip-path: polygon(0 0, 100% 50%, 0 100%); flex-shrink: 0; }
+.logo small { display: block; margin-top: 12px; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--bone-dim); line-height: 1.3; font-variation-settings: "wdth" 100; }
+#pkCanvas { width: 100%; height: 100%; min-height: 200px; display: block; }
+.pk-stage { position: relative; min-height: 0; }
+.pk-opts { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 14px; }
+.pk {
+  display: grid; justify-items: center; gap: 1px; min-width: 128px; padding: 10px 16px 11px; cursor: pointer;
+  border: 0; border-radius: 16px; background: rgba(31,27,51,.82); color: var(--bone);
+  box-shadow: 0 4px 0 rgba(0,0,0,.3), inset 0 0 0 2px transparent;
 }
-.ticket:hover, .ticket:focus-visible { transform: translateY(-3px); }
-.tk-stub {
-  background: var(--c); color: #fff; display: grid; place-items: center;
-  border-right: 2px dashed rgba(43,33,23,.35);
-  font-family: var(--label); font-weight: 600; font-size: 11px; letter-spacing: .2em; writing-mode: vertical-rl; transform: rotate(180deg);
+.pk strong { font-weight: 800; font-size: 20px; font-variation-settings: "wdth" 110; }
+.pk span { font-size: 13px; color: var(--bone-dim); }
+.pk::before { content: ""; width: 26px; height: 5px; border-radius: 3px; background: var(--c); margin-bottom: 6px; }
+.pk[aria-pressed="true"] { background: var(--bone); color: var(--ink); }
+.pk[aria-pressed="true"] span { color: #4a4460; }
+.pk-foot { display: grid; gap: 12px; justify-items: center; }
+.play {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-width: min(320px, 100%); padding: 18px 30px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--malbec); color: var(--bone); box-shadow: 0 6px 0 var(--malbec-dk);
+  font-weight: 900; font-size: 24px; font-variation-settings: "wdth" 116;
+  transition: transform .08s, box-shadow .08s;
 }
-.tk-body { padding: 10px 12px 12px; display: grid; gap: 2px; min-width: 0; }
-.tk-label { font-family: var(--label); font-weight: 600; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: #8a6a2e; }
-.ticket strong { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 24px; line-height: 1.1; }
-.tk-desc { font-size: 13px; line-height: 1.35; color: #5c4c38; }
-.ticket[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--gold), 0 10px 24px rgba(0,0,0,.35); }
+.play svg { width: 22px; height: 22px; fill: currentColor; }
+.play:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--malbec-dk); }
+.pk-note { margin: 0; font-size: 14px; color: var(--bone-dim); text-align: center; }
+.pk-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.link-btn { background: none; border: 0; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--bone); font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(244,238,226,.4); }
 
 @media (max-width: 420px) {
-  .seal { width: 64px; height: 64px; }
-  .seal b { font-size: 25px; }
-  .tip { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-  .pk-opts { gap: 8px; }
-  .ticket strong { font-size: 21px; }
+  .counter b { font-size: 30px; }
+  .tip { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  .pk { min-width: 0; flex: 1; max-width: 170px; }
 }
 /* Celular acostado: poca altura */
 @media (orientation: landscape) and (max-height: 520px) {
   .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
-  .hud h1 { font-size: 22px; margin-bottom: 4px; }
-  .seal { width: 58px; height: 58px; }
-  .seal b { font-size: 22px; }
-  .dock { width: min(400px, calc(100% - 32px)); padding: 5px 6px 4px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-  .db .ic { width: 38px; height: 38px; }
-  .db .lb { font-size: 10px; }
-  .tip { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: auto; right: 16px; transform: none; width: min(340px, 45%); }
-  .picker { place-items: start center; }
-  .pk-inner > p { display: none; }
-  #pkCanvas { height: 44vh; }
+  .lv-badge { width: 40px; height: 40px; font-size: 19px; }
+  .hud h1 { font-size: 21px; }
+  .dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .db { width: 46px; height: 46px; }
+  .tip { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); left: auto; right: 14px; transform: none; width: min(340px, 44%); }
+  .picker { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: 20px; }
+  .picker .logo { grid-column: 1; grid-row: 1; align-self: center; }
+  .logo .w1 { font-size: clamp(54px, 11vw, 110px); }
+  .pk-stage { grid-column: 2; grid-row: 1 / span 2; }
+  .pk-foot { grid-column: 1; grid-row: 2; justify-items: start; }
+  .chapter h2 { font-size: 38px; }
 }
-@media (prefers-reduced-motion: reduce) { .tip, .ticket, .db .ic { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tip, .db, .postal { transition: none; } }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="uva" viewBox="0 0 34 40">
-      <path d="M17 7 C17 3 20 1 24 1 C23 5 20 7 17 7 Z" fill="#6f8a3c"/>
-      <path d="M17 7 V10" stroke="#5a4326" stroke-width="1.6"/>
-      <g fill="#6b2140">
-        <circle cx="9" cy="14" r="5"/><circle cx="17" cy="13" r="5"/><circle cx="25" cy="14" r="5"/>
-        <circle cx="13" cy="22" r="5"/><circle cx="21" cy="22" r="5"/>
-        <circle cx="17" cy="30" r="5"/>
+      <path d="M17 8 C17 3.5 20.5 1 25 1.5 C24 6 20.5 8 17 8 Z" fill="#7fae3e"/>
+      <path d="M17 8 V11" stroke="#7a5a30" stroke-width="2" stroke-linecap="round"/>
+      <g fill="#c2456f">
+        <circle cx="9" cy="15" r="5.2"/><circle cx="17" cy="14" r="5.2"/><circle cx="25" cy="15" r="5.2"/>
+        <circle cx="13" cy="23" r="5.2"/><circle cx="21" cy="23" r="5.2"/>
+        <circle cx="17" cy="31" r="5.2"/>
       </g>
-      <g fill="#c25b7c" opacity=".55"><circle cx="7.5" cy="12.5" r="1.4"/><circle cx="15.5" cy="11.5" r="1.4"/><circle cx="11.5" cy="20.5" r="1.4"/><circle cx="15.5" cy="28.5" r="1.4"/></g>
+      <g fill="#f08aab"><circle cx="7.5" cy="13.5" r="1.5"/><circle cx="15.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="21.5" r="1.5"/><circle cx="15.5" cy="29.5" r="1.5"/></g>
     </symbol>
   </defs>
 </svg>
@@ -436,16 +418,20 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 
     <header class="hud" id="hud">
       <div class="plate">
-        <div class="eyebrow" id="lvNum">Nivel 1 de 7</div>
-        <h1 id="lvName">Primeros pasos</h1>
-        <div class="flourish"><i></i></div>
+        <div class="lv-badge" id="lvBadge" aria-label="Nivel">1</div>
+        <div class="lv-text">
+          <h1 id="lvName">Primeros pasos</h1>
+          <div class="lv-chap" id="lvNum">La finca</div>
+        </div>
       </div>
-      <div class="seal" aria-label="Movidas"><b id="moves">0</b><span id="minTxt">mín. 5</span></div>
+      <div class="counter" aria-label="Movidas"><b id="moves">0</b><span id="minTxt">mínimo 5</span></div>
+      <button class="menu-btn" id="bLevels" aria-label="Menú y niveles"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </header>
 
     <div class="tip" id="tip">
-      <div class="nt-head"><span>Nota</span><button id="tipClose" aria-label="Ocultar la nota">×</button></div>
+      <span class="tip-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/></svg></span>
       <p id="tipTxt"></p>
+      <button id="tipClose" aria-label="Ocultar el consejo"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="toast" id="toast" hidden></div>
     <figure class="postal" id="postal" hidden aria-live="polite">
@@ -454,22 +440,21 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
     </figure>
 
     <nav class="dock" id="dock" aria-label="Acciones">
-      <button class="db" id="bUndo"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span><span class="lb">Deshacer</span></button>
-      <button class="db" id="bRestart"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="lb">Reiniciar</span></button>
-      <button class="db gold" id="bHint"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span class="lb">Pista</span></button>
-      <button class="db stone" id="bStone" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 15c0-4 3-8 7-8 3.5 0 7 2.6 7 6.5 0 3-2.6 5.5-7 5.5-4.4 0-7-1.4-7-4z"/><path d="M9 11.5c1-.8 2-1.2 3.2-1.2"/></svg><b class="cnt" id="stoneN">0</b></span><span class="lb">Piedra</span></button>
-      <button class="db stay" id="bStay" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></svg></span><span class="lb">Quedarse</span></button>
-      <button class="db" id="bMap" aria-pressed="false" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg></span><span class="lb">Mapa</span></button>
-      <button class="db" id="bLevels"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="1.5"/></svg></span><span class="lb">Ruta</span></button>
+      <button class="db" id="bUndo" title="Deshacer (Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="lb">Deshacer</span></button>
+      <button class="db" id="bRestart" title="Reiniciar (R)"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="lb">Reiniciar</span></button>
+      <button class="db gold" id="bHint" title="Pista (H)"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg><span class="lb">Pista</span></button>
+      <button class="db pill stone" id="bStone" hidden title="Tirar una piedra (P)"><svg viewBox="0 0 24 24"><path d="M5 15c0-4 3-8 7-8 3.5 0 7 2.6 7 6.5 0 3-2.6 5.5-7 5.5-4.4 0-7-1.4-7-4z"/></svg><span class="lb">Piedra</span><b class="cnt" id="stoneN">0</b></button>
+      <button class="db pill stay" id="bStay" hidden title="Quedarse arriba del carro (espacio)"><svg viewBox="0 0 24 24"><path d="M10 7v10M14 7v10"/></svg><span class="lb">Quedarse</span></button>
+      <button class="db" id="bMap" aria-pressed="false" hidden title="Ver el mapa (M)"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg><span class="lb">Mapa</span></button>
     </nav>
 
     <div class="overlay" id="winBox" hidden>
-      <div class="label">
-        <div class="vint">Cosecha 1974</div>
+      <div class="result">
         <h2 id="winTitle">¡Llegaste!</h2>
         <div class="grapes" id="winGrapes" aria-label="Calificación"></div>
+        <div class="stats"><div><b id="winMoves">0</b><span>tus movidas</span></div><div><b id="winMin">0</b><span>el mínimo</span></div></div>
         <p id="winTxt"></p>
-        <span class="verdict" id="winChip">Recorrido perfecto</span>
+        <span id="winChip" hidden></span>
         <div class="row">
           <button class="btn-alt" id="winRetry">Repetir</button>
           <button class="btn-main" id="winNext">Siguiente</button>
@@ -477,9 +462,9 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
       </div>
     </div>
 
-    <div class="overlay caught-wrap" id="lostBox" hidden>
+    <div class="overlay" id="lostBox" hidden>
       <div class="caught">
-        <div class="big-seal"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <div class="eye"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
         <h2 id="lostTitle">Te vieron</h2>
         <p id="lostTxt"></p>
         <div class="row">
@@ -491,9 +476,8 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 
     <div class="overlay" id="chapBox" hidden>
       <div class="chapter">
-        <div class="eyebrow" id="chapNum">Capítulo 1</div>
+        <span class="chap-num" id="chapNum">Capítulo 1</span>
         <h2 id="chapTitle">La bodega</h2>
-        <div class="flourish"><i></i></div>
         <p id="chapTxt"></p>
         <button class="btn-main" id="chapGo">Empezar</button>
       </div>
@@ -501,46 +485,49 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 
     <div class="overlay sheet" id="lvSheet" hidden>
       <div class="route">
-        <div class="eyebrow">Hoja de ruta</div>
-        <h2>Niveles</h2>
-        <div class="tt-head"><span>N°</span><span>Destino</span><span>Mín.</span><span>Tu marca</span></div>
+        <div class="route-top">
+          <h2>Niveles</h2>
+          <button class="close-btn" id="lvClose" aria-label="Volver al nivel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
         <ul class="lvls" id="lvList"></ul>
-        <p class="note">Antes de que juegues, el resolvedor probó todas las jugadas posibles de cada nivel y encontró el camino más corto.</p>
         <div class="legend">
           <span><i class="me" style="background:#8fa04f"></i>Vos</span>
           <span><i style="background:#7a2338"></i>La banda</span>
-          <span><i style="background:#e5574a"></i>Hacia dónde mira</span>
-          <span><i style="background:#ffb3a8"></i>Hacia dónde va a mirar</span>
-          <span><i style="background:#e6b450"></i>Salida</span>
+          <span><i style="background:#e5574a"></i>Adónde mira</span>
+          <span><i style="background:#ffb3a8"></i>Adónde va a mirar</span>
+          <span><i style="background:#f2b431"></i>Salida</span>
         </div>
-        <button class="btn-alt install" id="lvInstall" hidden style="width:100%;margin-bottom:10px"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Instalar el juego</button>
-        <div class="row">
-          <button class="btn-alt" id="lvChar">Cambiar personaje</button>
-          <button class="btn-main" id="lvClose">Volver</button>
+        <div class="route-actions">
+          <button class="btn-alt" id="lvChar">Volver a la portada</button>
+          <button class="btn-alt install" id="lvInstall" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Instalar el juego</button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="picker" id="picker" hidden>
-    <div class="pk-inner">
-      <div class="eyebrow">Sigilo en la bodega · Mendoza, 1974</div>
-      <h2>¿Con quién vas esta noche?</h2>
-      <div class="flourish"><i></i></div>
-      <p>La banda del Zorro Funes se llevó la corona de la Vendimia. Hay que seguirlos de noche, de punto en punto, sin que te vean.</p>
+    <h2 class="logo"><span class="w1">SIGILO</span><span class="w2">en la bodega</span><small>Mendoza, 1974. La banda del Zorro Funes se llevó la corona de la Vendimia.</small></h2>
+    <div class="pk-stage">
       <canvas id="pkCanvas" aria-hidden="true"></canvas>
-      <div class="pk-opts">
-        <button class="pk ticket" data-k="pedro" style="--c:#7d8f45"><span class="tk-stub">PASAJE 01</span><span class="tk-body"><span class="tk-label">Pasajero</span><strong>Pedro</strong><span class="tk-desc">Explorador y baquiano. Conoce cada rincón de la finca.</span></span></button>
-        <button class="pk ticket" data-k="clara" style="--c:#3f88a8"><span class="tk-stub">PASAJE 02</span><span class="tk-body"><span class="tk-label">Pasajera</span><strong>Clara</strong><span class="tk-desc">Su sobrina, cosechadora. Rápida y despierta.</span></span></button>
+      <div class="pk-opts" role="group" aria-label="Elegí con quién vas">
+        <button class="pk" data-k="pedro" style="--c:#8fa04f"><strong>Pedro</strong><span>el baquiano</span></button>
+        <button class="pk" data-k="clara" style="--c:#4f9fc0"><strong>Clara</strong><span>la cosechadora</span></button>
       </div>
-      <button class="btn-main install pk-install" id="pkInstall" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Instalar en el celular</button>
+    </div>
+    <div class="pk-foot">
+      <button class="play" id="pkPlay"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><span id="pkPlayTxt">Jugar</span></button>
+      <p class="pk-note" id="pkNote">Elegí con quién vas esta noche.</p>
+      <div class="pk-links">
+        <button class="link-btn" id="pkLevels">Elegir nivel</button>
+        <button class="link-btn install" id="pkInstall" hidden>Instalar en el celular</button>
+      </div>
     </div>
   </div>
 
   <div class="overlay" id="iosHelp" hidden style="z-index:12">
     <div class="ios-help">
-      <div class="eyebrow" id="ihWho">Instalar el juego</div>
-      <h2>Llevalo en la pantalla de inicio</h2>
+      <h2>Instalalo como app</h2>
+      <p class="who" id="ihWho">Instalar el juego</p>
       <ol id="ihSteps"></ol>
       <button class="btn-main" id="iosOk" style="width:100%">Entendido</button>
     </div>
@@ -590,7 +577,7 @@ function parseLevel(L) {
     if (e.t === 'sentry') {
       // con "turn", el vigía gira cada turno siguiendo esa lista de direcciones (guarda que gira)
       // con "tower", es un reflector en una torre: no se lo puede sacar y no se puede pasar por su punto
-      const tw = e.tower ? { tower: true } : {};
+      const tw = Object.assign(e.tower ? { tower: true } : {}, e.power ? { power: true } : {}, e.zorro ? { zorro: true } : {});
       if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true, ...tw }; }
       return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true, ...tw };
     }
@@ -601,7 +588,7 @@ function parseLevel(L) {
     const ri = e.start || 0;
     let rdir = e.dir || 1;
     if (!e.loop && (ri + rdir < 0 || ri + rdir >= route.length)) rdir = -rdir;
-    return { id, t: 'patrol', route, loop: !!e.loop, ri, rdir, pos: route[ri], range: e.range || 1, alive: true };
+    return { id, t: 'patrol', route, loop: !!e.loop, ri, rdir, pos: route[ri], range: e.range || 1, alive: true, ...(e.zorro ? { zorro: true } : {}) };
   });
   // Trenes que pasan cada tantos turnos por una fila de puntos (las vías)
   const trains = (L.trains || []).map(t => {
@@ -619,7 +606,7 @@ function parseLevel(L) {
   const lights = (L.lights || []).map(l => {
     const beam = []; let [x, y] = l.from; const [dx, dy] = DIRS[l.dir];
     for (let i = 0; i < (l.len || 3); i++) { if (!nodes.has(K(x, y))) break; beam.push(K(x, y)); x += dx; y += dy; }
-    return { beam, dir: l.dir, every: l.every || 0, on: l.on || 1, phase: l.phase || 0, truck: l.truck };
+    return { beam, dir: l.dir, every: l.every || 0, on: l.on || 1, phase: l.phase || 0, truck: l.truck, power: !!l.power };
   });
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const period = [...trains.map(t => t.every), ...doors.map(d => d.every), ...lights.filter(l => l.every).map(l => l.every)].reduce((a, b) => a * b / gcd(a, b), 1);
@@ -634,10 +621,14 @@ function parseLevel(L) {
     if (!f.loop && (ri + rdir < 0 || ri + rdir >= floats[i].route.length)) rdir = -rdir;
     return { ri, rdir };
   });
-  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3 };
+  // Capítulo 5: alturas (graderías), tablero de luces, rehén y el Zorro
+  const heights = L.heights || {};
+  const sw = L.switch ? K(...L.switch) : null;
+  const hostage = L.hostage ? K(...L.hostage) : null;
+  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3, heights, sw, hostage, boss: en.some(e => e.zorro) };
   const crates = (L.crates || []).map(c => K(...c)).sort();
   const items = (L.stones || []).map(c => K(...c)).sort();
-  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl };
+  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl, dark: false, freed: false };
   return lv;
 }
 
@@ -655,7 +646,7 @@ function floatPos(lv, s, i) { return lv.floats[i].route[s.fl[i].ri]; }
 function onFloat(lv, s, p = s.p) { return (lv.floats || []).some((f, i) => floatPos(lv, s, i) === p); }
 function lightOn(l, t) { return !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on; }
 function litNodes(lv, l, t, s) {
-  if (!lightOn(l, t)) return [];
+  if (!lightOn(l, t) || (l.power && s && s.dark)) return [];
   const out = [];
   for (const k of l.beam) { if ((s && s.crates && s.crates.includes(k)) || lv.cover.has(k)) break; out.push(k); }
   return out;
@@ -734,17 +725,28 @@ function sight(lv, e, t, s) {
     }
     return out;
   }
+  if (e.power && s && s.dark) return [];   // reflector sin luz: el tablero de luces está apagado
   const out = []; const [dx, dy] = DIRS[e.face];
+  const h0 = heightOf(lv, e.pos);
   let cur = e.pos;
   for (let i = 0; i < (e.range || 1); i++) {
     const [x, y] = P(cur), n = K(x + dx, y + dy);
     if (!lv.adj.get(cur).has(n)) break;
+    if (heightOf(lv, n) !== h0) break;   // desde otra altura (otra fila de la gradería) no te ve
     if (t !== undefined && !canPass(lv, cur, n, t)) break;
     if (lv.cover && lv.cover.has(n)) break;
     if (s && s.crates && s.crates.includes(n)) break;
     out.push(n); cur = n;
   }
   return out;
+}
+function heightOf(lv, k) { return (lv.heights && lv.heights[k]) || 0; }
+// ¿Se puede ganar al llegar a la salida? Con rehén, hay que haberlo soltado; con el Zorro, hay que haberlo sacado del medio
+function goalOK(lv, s) { return (!lv.hostage || s.freed) && (!lv.boss || !s.en.some(e => e.zorro && e.alive)); }
+// Punto que queda detrás de un guardia (al Zorro solo se lo agarra desde ahí)
+function behindOf(lv, e) {
+  const [x, y] = P(e.pos), [dx, dy] = faceVec(lv, e);
+  return K(x - dx, y - dy);
 }
 function faceVec(lv, e) {
   if (e.t === 'sentry' || e.t === 'dog') return DIRS[e.face];
@@ -769,7 +771,7 @@ function step(lv, s, to) {
   if (to === 'W') { if (!lv.floats.length || !onFloat(lv, s)) return null; stay = true; to = s.p; }
   else if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
   else if (!canPass(lv, s.p, to, s.moves)) return null;
-  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })) };
+  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })), dark: !!s.dark, freed: !!s.freed };
   const ev = [];
   if (throwAt) {
     ns.stones--; ev.push({ k: 'throw', from: s.p, at: throwAt });
@@ -794,6 +796,8 @@ function step(lv, s, to) {
       ev.push({ k: 'push', from: to, to: nx });
     }
     if (ns.items.includes(to)) { ns.items = ns.items.filter(k => k !== to); ns.stones++; ev.push({ k: 'pick', at: to }); }
+    if (to === lv.sw) { ns.dark = !s.dark; ev.push({ k: 'switch', dark: ns.dark }); }        // palanca del tablero de luces
+    if (to === lv.hostage && !s.freed) { ns.freed = true; ev.push({ k: 'free', at: to }); }  // soltás al rehén
   }
   const hit = !throwAt && !stay && ns.en.find(e => e.alive && e.pos === to);
   if (hit && hit.tower) return null;   // la torre del reflector no se puede pisar
@@ -801,13 +805,17 @@ function step(lv, s, to) {
     ns.p = s.p; ev[0].blocked = true; ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
   }
   if (hit) {
+    if (hit.zorro && behindOf(lv, hit) !== s.p) {   // al Zorro solo se lo agarra por la espalda: de costado también te ve
+      ns.p = s.p; ns.front = facing(lv, hit) === s.p; ns.side = !ns.front; ev[0].blocked = true;
+      ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
+    }
     if (facing(lv, hit) === s.p) { // entraste de frente
       ns.p = s.p; ns.front = true; ev[0].blocked = true;
       ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
     }
     hit.alive = false; ev.push({ k: 'takedown', id: hit.id, from: s.p });
   }
-  if (to === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  if (to === lv.goal && goalOK(lv, ns)) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
   // los carros avanzan (y te llevan si vas arriba)
   for (let i = 0; i < lv.floats.length; i++) {
     const F = lv.floats[i], st = ns.fl[i], from = F.route[st.ri];
@@ -823,7 +831,7 @@ function step(lv, s, to) {
     ev.push({ k: 'float', i, from, to: nxt, carried });
     if (carried) ns.p = nxt;
   }
-  if (lv.floats.length && ns.p === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  if (lv.floats.length && ns.p === lv.goal && goalOK(lv, ns)) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
   const hidden = lv.floats.length > 0 && onFloat(lv, ns);
   for (const e of ns.en) {
     if (!e.alive) continue;
@@ -873,7 +881,7 @@ function step(lv, s, to) {
 }
 
 let PERIOD = 1;
-const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
+const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + (s.dark ? 1 : 0) + (s.freed ? 1 : 0) + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
 
 // Resolvedor: búsqueda en anchura sobre todos los estados posibles.
 // Devuelve la secuencia más corta de casillas o null si no hay salida.
@@ -905,8 +913,10 @@ function solve(lv, s0, limit = 200000) {
   return { path: null, explored: seen.size };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, K, P, DIRS };
+if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, heightOf, goalOK, behindOf, K, P, DIRS };
 
+// Alturas por fila (graderías): tierRows({0: 1.35, 1: 0.9}, 7) da la altura de cada punto de esas filas
+function tierRows(rows, w) { const h = {}; for (const y in rows) for (let x = 0; x < w; x++) h[x + ',' + y] = rows[y]; return h; }
 const LEVELS = [
   {
     name: 'El tapial',
@@ -1452,6 +1462,158 @@ const LEVELS = [
       { t: 'sentry', at: [5, 2], face: 'N' },
     ],
   },
+  // ===== CAPÍTULO 5: EL TEATRO GRIEGO =====
+  {
+    name: 'Los portones del Parque',
+    art: 'lugares/portones.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    intro: 'El Zorro dejó una nota en el carro: “Si quieren volver a ver a {otro}, vengan al Teatro Griego antes de que salga el sol”. Los portones del Parque están cerrados, pero la banda espera adentro, entre los pinos.',
+    tip: 'La terraza de la entrada está más alta que el camino. Desde otra altura no te ven: cada guardia solo mira a los de su mismo nivel.',
+    theme: 'teatro', scene: 'portones', sky: 'noche', place: 'Los portones del Parque', climb: [0, 1],
+    pad: { l: 1.4, r: 1.4, t: 2.2, b: 1.6 },
+    heights: tierRows({ 0: 0.5 }, 7),
+    map: [
+      'S-o-o-o-o-o-o',
+      '|       |   |',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-b-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'sentry', at: [4, 1], face: 'W', range: 3 },
+      { t: 'patrol', route: [[3, 2], [4, 2], [5, 2]], start: 2 },
+      { t: 'sentry', at: [4, 0], face: 'W' },
+      { t: 'sentry', at: [6, 1], face: 'W', range: 2 },
+    ],
+  },
+  {
+    name: 'Las graderías',
+    art: 'lugares/graderias.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    tip: 'Cada fila de la gradería es un escalón. Solo te ve el que está en tu misma fila: subí y bajá por las escaleras cuando el camino esté libre.',
+    theme: 'teatro', scene: 'graderias', sky: 'noche', place: 'Las graderías del Teatro Griego', climb: [0, 1],
+    pad: { l: 1.4, r: 1.4, t: 2.4, b: 1.6 },
+    heights: tierRows({ 0: 1.35, 1: 0.9, 2: 0.45 }, 7),
+    map: [
+      'S-o-o-o-o-o-o',
+      '  |       |  ',
+      'o-o-o-o-o-o-o',
+      '|     |     |',
+      'o-o-o-o-o-o-o',
+      '    |   |    ',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'sentry', at: [4, 2], face: 'W', range: 4 },
+      { t: 'patrol', route: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1]], start: 3 },
+      { t: 'sentry', at: [2, 3], face: 'E', range: 3 },
+      { t: 'sentry', at: [2, 2], face: 'W' },
+      { t: 'sentry', at: [0, 1], face: 'E', range: 4 },
+    ],
+  },
+  {
+    name: 'El tablero de luces',
+    art: 'lugares/tablero.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    tip: 'Los reflectores del escenario están enchufados al tablero de luces. Pisá la palanca para apagarlos. Ojo: si la volvés a pisar, se prenden.',
+    theme: 'teatro', scene: 'luces', sky: 'luna', place: 'El escenario',
+    pad: { l: 1.6, r: 1.4, t: 2.4, b: 1.6 },
+    switch: [0, 3],
+    map: [
+      'S-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'sentry', at: [3, 1], turn: ['N', 'E', 'S', 'W'], ti: 2, range: 3, tower: true, power: true },
+      { t: 'sentry', at: [4, 2], turn: ['E', 'W'], ti: 0, range: 3, tower: true, power: true },
+      { t: 'sentry', at: [4, 3], face: 'W' },
+    ],
+  },
+  {
+    name: 'Detrás del escenario',
+    art: 'lugares/bastidores.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    tip: 'Las candilejas iluminan una fila entera y también están enchufadas al tablero. Podés cortar la luz o taparla empujando un cajón de utilería.',
+    theme: 'teatro', scene: 'bastidores', sky: 'luna', place: 'Detrás del escenario',
+    pad: { l: 1.8, r: 1.4, t: 2.4, b: 1.6 },
+    switch: [6, 0],
+    crates: [[2, 1], [4, 2]],
+    lights: [{ from: [0, 2], dir: 'E', len: 7, power: true }],
+    map: [
+      'S-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'sentry', at: [6, 2], turn: ['N', 'S'], ti: 0, range: 3, tower: true, power: true },
+      { t: 'sentry', at: [0, 3], face: 'N' },
+      { t: 'patrol', route: [[0, 1], [1, 1]], start: 1 },
+      { t: 'sentry', at: [5, 0], face: 'W', range: 2 },
+    ],
+  },
+  {
+    name: 'El rehén',
+    art: 'lugares/rehen.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    tip: '{otro} está atado al costado del escenario. Pasá por su punto para soltarlo: recién ahí podés salir.',
+    theme: 'teatro', scene: 'rehen', sky: 'luna', place: 'El costado del escenario', climb: [0, 1],
+    pad: { l: 1.6, r: 1.6, t: 2.4, b: 1.6 },
+    heights: tierRows({ 0: 0.45 }, 7),
+    hostage: [6, 3],
+    map: [
+      'S-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-b-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-b-o',
+      '|   |   |   |',
+      'G-o-o-o-o-o-o',
+    ],
+    enemies: [
+      { t: 'sentry', at: [4, 3], face: 'N', range: 3 },
+      { t: 'patrol', route: [[2, 3], [3, 3], [4, 3], [5, 3]], start: 1 },
+      { t: 'sentry', at: [6, 0], turn: ['W', 'N', 'E', 'S'], ti: 2 },
+      { t: 'sentry', at: [3, 2], face: 'W' },
+      { t: 'sentry', at: [1, 3], face: 'W', range: 3 },
+    ],
+  },
+  {
+    name: 'El Zorro Funes',
+    art: 'lugares/zorro.jpg',
+    chapter: 'Capítulo 5 · El Teatro Griego',
+    tip: 'Al Zorro solo lo agarrás por la espalda: de frente o de costado te ve. Soltá a {otro}, sacá al Zorro del medio y llegá a la camioneta con la corona.',
+    outroTitle: 'La corona vuelve a la Vendimia',
+    outro: 'Sale el sol sobre el Cerro de la Gloria. La banda del Zorro Funes queda atada en las graderías, esperando a la policía, y {yo} y {otro} bajan del Parque con la corona en la camioneta. Esa noche, en el Teatro Griego, la Reina de la Vendimia la recibe como si nada hubiera pasado. Solo ustedes dos saben lo que costó.',
+    theme: 'teatro', scene: 'zorro', sky: 'alba', place: 'El escenario del Teatro Griego', climb: [0, 1],
+    pad: { l: 1.6, r: 2.2, t: 2.4, b: 1.8 },
+    heights: tierRows({ 0: 0.9, 1: 0.45 }, 7),
+    hostage: [3, 0],
+    switch: [0, 3],
+    finale: { crown: true },
+    map: [
+      'S-o-o-o-o-o-o',
+      '  |       |  ',
+      'o-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o   o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'patrol', zorro: true, range: 2, route: [[2, 1], [3, 1], [4, 1], [4, 2], [4, 3], [3, 3], [2, 3], [2, 2]], loop: true, start: 6 },
+      { t: 'sentry', at: [5, 3], turn: ['W', 'N', 'E', 'S'], ti: 2, range: 3, tower: true, power: true },
+      { t: 'sentry', at: [0, 1], face: 'E', range: 3 },
+    ],
+  },
 ];
 if (typeof module !== 'undefined') module.exports = LEVELS;
 
@@ -1475,7 +1637,10 @@ const CHARS = (() => {
       name: 'Vigía', skin: 0xc99a7a, torso: 0x2c2a30, poncho: 0x7a2338, pants: 0x2c2a30, shoes: 0x1d1a1a,
       hat: 0x3a3340, brow: 0x221a17, stache: 0x221a17,
     },
-    zorro: { name: 'Zorro Funes' },
+    zorro: {
+      name: 'Zorro Funes', skin: 0xd9a582, torso: 0x5a1426, sleeve: 0x5a1426, forearm: 0x5a1426, pants: 0x1d1b22,
+      shoes: 0x141216, hat: 0x16141a, brow: 0x2a1d18, stache: 0x2a1d18,
+    },
     corona: { name: 'Corona' },
     sereno: {
       name: 'Sereno', skin: 0xd6a685, torso: 0x6e2236, sleeve: 0x6e2236, forearm: 0x6e2236, pants: 0x2a2830,
@@ -2969,6 +3134,8 @@ const TREN = (() => {
     if (LVD.theme === 'playa') buildPlaya(scene, board, toW, LV, LVD, box, add, api);
     // ===== CAPÍTULO 4: LA VÍA BLANCA =====
     if (LVD.theme === 'via') buildVia(scene, board, toW, LV, LVD, box, add, api);
+    // ===== CAPÍTULO 5: EL TEATRO GRIEGO =====
+    if (LVD.theme === 'teatro') buildTeatro(scene, board, toW, LV, LVD, box, add, api);
 
     // los trenes de paso: se arman una vez y se esconden hasta que pasan
     api.trains.forEach((tr, i) => {
@@ -2981,7 +3148,8 @@ const TREN = (() => {
     return {
       update(t) { tNow = t; api.tick.forEach(f => f(t)); api.trains.forEach(tr => { if (tr.set.visible) tr.set.userData.parts[0].userData.smoke(t, 2.5); }); },
       // faros: prende o apaga cada haz y lo corta donde hay un cajón
-      setLights(t, crates) { (api.beams || []).forEach(b => b.set(t, crates)); },
+      setLights(t, crates, dark) { (api.beams || []).forEach(b => b.set(t, crates, dark)); },
+      lever() { return api.lever ? api.lever() : null; },
       // el tren cruza de punta a punta (dir 1: de izquierda a derecha)
       passTrain(i, tween) {
         const tr = api.trains[i]; if (!tr) return Promise.resolve();
@@ -3042,8 +3210,9 @@ const TREN = (() => {
     const src = toW(first[0] - dx * 0.95, first[1] - dy * 0.95);
     const spot = new THREE.SpotLight(0xffe6a8, 1.6, 9, 0.38, 0.6, 1.2); spot.position.set(src.x, 0.9, src.z); board.add(spot, spot.target);
     return {
-      set(t, crates) {
-        const on = !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on;
+      set(t, crates, dark) {
+        const on = (!l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on) && !(l.power && dark);
+        if (this.lens) this.lens.visible = on;
         let n = 0; for (const k of l.beam) { if ((crates || []).includes(k) || LV.cover.has(k)) break; n++; }
         g.visible = on && n > 0; spot.visible = on;
         if (!on || !n) return;
@@ -3192,6 +3361,7 @@ const TREN = (() => {
       floor.scale.set(1, L, 1); floor.position.z = 0.35 + L / 2;
       spot.target.position.copy(far);
     };
+    g.userData.setPower = on => { cone.visible = floor.visible = spot.visible = on; bright.material.color.set(on ? 0xf4f8ff : 0x30343c); };
     g.userData.setBeam(3, 2);
     return g;
   }
@@ -3291,7 +3461,155 @@ const TREN = (() => {
     [[bx0 + 2, 1], [(bx0 + bx1) / 2, 1.5], [bx1 - 2, 1]].forEach(([gx, gy]) => { const p = W(gx, gy), l = new THREE.PointLight(0xff9d6a, 0.55, 9, 2); l.position.set(p.x, 3.2, p.z); board.add(l); });
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, FLOAT_Y };
+  // ---------- piezas del capítulo 5: el Teatro Griego ----------
+  let TEX_TABLAS = null, TEX_PIEDRA = null;
+  function tablasTex() {   // tablas del escenario
+    if (TEX_TABLAS) return TEX_TABLAS;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 8; i++) {
+      const v = 120 + R() * 30; x.fillStyle = `rgb(${v + 22},${v - 8},${v - 40})`; x.fillRect(0, i * 32, 256, 32);
+      x.fillStyle = 'rgba(40,20,10,.55)'; x.fillRect(0, i * 32, 256, 2);
+      const cut = R() * 256; x.fillRect(cut, i * 32, 2, 32);
+      x.strokeStyle = 'rgba(60,30,15,.18)'; for (let k = 0; k < 4; k++) { x.beginPath(); const y = i * 32 + 6 + k * 6; x.moveTo(0, y); x.bezierCurveTo(80, y + R() * 4, 170, y - R() * 4, 256, y); x.stroke(); }
+    }
+    TEX_TABLAS = new THREE.CanvasTexture(cv); TEX_TABLAS.wrapS = TEX_TABLAS.wrapT = THREE.RepeatWrapping; TEX_TABLAS.anisotropy = 4; return TEX_TABLAS;
+  }
+  function piedraTex() {   // sillares de piedra de las graderías
+    if (TEX_PIEDRA) return TEX_PIEDRA;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#8f8473'; x.fillRect(0, 0, 128, 128);
+    let sd = 9; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+      const v = 175 + R() * 22, off = r % 2 ? 32 : 0;
+      x.fillStyle = `rgb(${v},${v - 8},${v - 22})`; x.fillRect(c * 64 + off + 2, r * 32 + 2, 60, 28);
+    }
+    TEX_PIEDRA = new THREE.CanvasTexture(cv); TEX_PIEDRA.wrapS = TEX_PIEDRA.wrapT = THREE.RepeatWrapping; return TEX_PIEDRA;
+  }
+  function texMat(t, rx, ry, extra) { const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(rx, ry); return mat(0xffffff, Object.assign({ map: tt, roughness: 0.92 }, extra || {})); }
+  // Rehén: el poste con la soga (el personaje lo pone game.js)
+  function hostagePost() { return piece('poste', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8), mat(0x7a5636)); m.position.y = 0.75; return shadow(m); }); }
+
+  function buildTeatro(scene, board, toW, LV, LVD, box, add, api) {
+    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
+    const H = LVD.heights || {}, hOf = k => H[k] || 0;
+    let sd = (LVD.name.length * 131) % 2147483647 || 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const xs = [...LV.nodes.keys()].map(k => +k.split(',')[0]), ys = [...LV.nodes.keys()].map(k => +k.split(',')[1]);
+    const nx0 = Math.min(...xs), nx1 = Math.max(...xs), ny0 = Math.min(...ys), ny1 = Math.max(...ys);
+    const stage = ['luces', 'bastidores', 'rehen', 'zorro'].includes(scene);
+    // piso: tablas en el escenario; en el Parque, ripio con canteros
+    const a0 = W(bx0, by0), a1 = W(bx1, by1);
+    if (stage) {
+      const f0 = W(nx0 - 0.7, ny0 - 0.7), f1 = W(nx1 + 0.7, ny1 + 0.7);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(f1.x - f0.x, f1.z - f0.z), texMat(tablasTex(), (f1.x - f0.x) / 3, (f1.z - f0.z) / 3, scene === 'bastidores' ? { color: 0x9a8a7a } : {}));
+      fl.rotation.x = -Math.PI / 2; fl.position.set((f0.x + f1.x) / 2, 0.006, (f0.z + f1.z) / 2); fl.receiveShadow = true; board.add(fl);
+      // borde del escenario adelante, con candilejas encendidas
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(f1.x - f0.x, 0.14, 0.18), mat(0x4a2a1c)); edge.position.set((f0.x + f1.x) / 2, 0.07, f1.z); edge.castShadow = true; board.add(edge);
+      for (let x = f0.x + 0.6; x < f1.x - 0.3; x += 1.1) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.6 })); b.position.set(x, 0.16, f1.z); board.add(b); }
+    } else {
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(a1.x - a0.x - 0.12, a1.z - a0.z - 0.12), texMat(veredaTex(), (a1.x - a0.x) / 1.6, (a1.z - a0.z) / 1.6, { color: 0xb9ad98 }));
+      g.rotation.x = -Math.PI / 2; g.position.set((a0.x + a1.x) / 2, 0.005, (a0.z + a1.z) / 2); g.receiveShadow = true; board.add(g);
+    }
+    // graderías: cada fila con altura es un escalón de piedra; las escaleras unen filas
+    const stoneTop = texMat(piedraTex(), 3, 1), stoneFront = texMat(piedraTex(), 3, 0.5, { color: 0xd9cdb8 });
+    const rowsH = {}; for (const k of LV.nodes.keys()) { const [x, y] = k.split(',').map(Number); if (hOf(k) > 0) rowsH[y] = hOf(k); }
+    const tier = (y0, y1, h, xa = nx0 - 0.62, xb = nx1 + 0.62) => {
+      const p0 = W(xa, y0), p1 = W(xb, y1), w = p1.x - p0.x, d = p1.z - p0.z;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [stoneFront, stoneFront, stoneTop, stoneTop, stoneFront, stoneFront]);
+      b.position.set((p0.x + p1.x) / 2, h / 2, (p0.z + p1.z) / 2); b.castShadow = b.receiveShadow = true; board.add(b);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.06, 0.12), mat(0xe6dccb, { roughness: 0.8 })); lip.position.set(b.position.x, h + 0.01, p1.z - 0.04); board.add(lip);
+      return b;
+    };
+    for (const y in rowsH) tier(+y - 0.5, +y + 0.5, rowsH[y]);
+    if (scene === 'graderias') {   // filas de adorno que siguen subiendo hacia el fondo
+      const top = rowsH[ny0] || 0;
+      tier(by0 + 0.15, ny0 - 0.5, top + 0.9, bx0 + 0.2, bx1 - 0.2); tier(ny0 - 1.2, ny0 - 0.5, top + 0.45, bx0 + 0.2, bx1 - 0.2);
+    }
+    const stepM = mat(0xd8ccb6, { roughness: 0.85 });
+    const done = new Set();
+    for (const [a, ns] of LV.adj) for (const b of ns) {
+      const id = a < b ? a + '|' + b : b + '|' + a; if (done.has(id)) continue; done.add(id);
+      const ha = hOf(a), hb = hOf(b); if (ha === hb) continue;
+      const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number);
+      const hi = ha > hb ? [ax, ay, ha] : [bx, by, hb], lo = ha > hb ? [bx, by, hb] : [ax, ay, ha];
+      const dir = Math.sign(lo[1] - hi[1]) || 0, dirx = Math.sign(lo[0] - hi[0]) || 0;
+      const start = W(hi[0] + dirx * 0.5, hi[1] + dir * 0.5), end = W(lo[0] - dirx * 0.22, lo[1] - dir * 0.22);
+      const n = Math.max(3, Math.round((hi[2] - lo[2]) / 0.15));
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n, hgt = hi[2] - (hi[2] - lo[2]) * (i + 1) / n + 0.0001;
+        const p = start.clone().lerp(end, u), len = start.distanceTo(end) / n;
+        const st = new THREE.Mesh(new THREE.BoxGeometry(dirx ? len + 0.02 : 0.7, Math.max(0.04, hgt + (hi[2] - lo[2]) / n), dirx ? 0.7 : len + 0.02), stepM);
+        st.position.set(p.x, (Math.max(0.04, hgt + (hi[2] - lo[2]) / n)) / 2, p.z); st.castShadow = st.receiveShadow = true; board.add(st);
+      }
+    }
+    // piezas que se repiten
+    const pino = (gx, gy, h) => add(piece('pino', { h: h || 2.6 + R() * 0.8 }, () => P.bush(1.1)), gx, gy, R() * 6);
+    const farola = (gx, gy, ry) => { add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, gy, ry || 0); const p = W(gx, gy), l = new THREE.PointLight(0xffc27a, 0.7, 6, 2); l.position.set(p.x, 2.3, p.z); board.add(l); };
+    const columna = (gx, gy, s, y0) => { const c = add(piece('columna', { s: s || 0.8 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 2.4, 14), mat(0xc9bba3)); m.position.y = 1.2; return shadow(m); }), gx, gy); if (y0) c.position.y = y0; return c; };
+    const backdrop = (s) => { const e = add(piece('escenario', { s: s || 1.1 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 0.5), mat(0x8c1d34)); m.position.y = 2; return shadow(m); }), (nx0 + nx1) / 2, by0 + 0.45); return e; };
+    // tablero de luces junto al punto de la palanca, con la palanca que se mueve
+    if (LV.sw) {
+      const [sx, sy] = LV.sw.split(',').map(Number);
+      const ox = sx <= nx0 ? -0.62 : sx >= nx1 ? 0.62 : 0, oy = ox ? -0.55 : -0.62;
+      const t = add(piece('tablero', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.3), mat(0x5b6b62)); m.position.y = 0.5; return shadow(m); }), sx + ox, sy + oy, ox < 0 ? Math.PI / 2 : ox > 0 ? -Math.PI / 2 : 0);
+      t.position.y = hOf(LV.sw);
+      api.lever = () => { let L = null; t.traverse(o => { if (!L && o.name && o.name.indexOf('palanca') >= 0) L = o; }); return L; };
+      const pl = new THREE.PointLight(0x9fe0a0, 0.5, 3, 2); const pp = W(sx + ox, sy + oy); pl.position.set(pp.x, 1.3, pp.z); board.add(pl);
+    }
+    // candilejas: la caja de luz de donde sale cada haz
+    api.beams = (LVD.lights || []).map((l, i) => {
+      const L = LV.lights[i], [x, y] = l.from, [dx, dy] = { E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] }[l.dir];
+      const p = W(x - dx * 0.95, y - dy * 0.95), bx = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.6), mat(0x2b2b30, { metalness: 0.5 }));
+      bx.position.set(p.x, 0.45, p.z); bx.castShadow = true; board.add(bx);
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3, 6), mat(0x2b2b30)); legs.position.set(p.x, 0.12, p.z); board.add(legs);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8 })); lens.position.set(p.x + dx * 0.26, 0.46, p.z + dy * 0.31); lens.rotation.y = dx ? Math.PI / 2 * dx : (dy > 0 ? 0 : Math.PI); board.add(lens);
+      const b = beam(board, toW, LV, L, i); b.lens = lens; return b;
+    });
+    if (scene === 'portones') {
+      add(piece('porton', { s: 0.9 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 0.4), mat(0x23252b)); m.position.y = 1.3; return shadow(m); }), 3, by0 + 0.5);
+      const bar = mat(0x23252b, { metalness: 0.5, roughness: 0.5 });
+      [[bx0 + 0.2, 1.7], [4.0, bx1 - 0.2]].forEach(([g0, g1]) => {   // reja a los costados del portón
+        const p0 = W(g0, by0 + 0.5), p1 = W(g1, by0 + 0.5);
+        for (let x = p0.x; x <= p1.x; x += 0.24) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 5), bar); r.position.set(x, 0.75, p0.z); board.add(r); }
+        [0.3, 1.35].forEach(y => { const t = new THREE.Mesh(new THREE.BoxGeometry(p1.x - p0.x, 0.04, 0.04), bar); t.position.set((p0.x + p1.x) / 2, y, p0.z); board.add(t); });
+      });
+      pino(bx0 + 0.5, by0 + 1.1); pino(bx1 - 0.5, by0 + 1.2); pino(bx1 - 0.5, 1.6); pino(bx0 + 0.45, 2.3, 2.4);
+      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 - 0.6, by1 - 0.5);
+      add(piece('cerro_gloria', { s: 0.5 }, null), bx1 - 1.7, by0 + 0.9);
+    }
+    if (scene === 'graderias') {
+      const top = (rowsH[ny0] || 0) + 0.9;
+      columna(bx0 + 0.45, by0 + 0.5, 0.9, top); columna(bx1 - 0.45, by0 + 0.5, 0.9, top); columna((nx0 + nx1) / 2, by0 + 0.4, 0.75, top);
+      pino(bx0 + 0.4, by1 - 0.5, 2.3); pino(bx1 - 0.4, by1 - 0.4, 2.6);
+      farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3);
+      for (let i = 0; i < 6; i++) add(piece('pino', { h: 2.2 + R() }, null), bx0 + 0.6 + i * (bx1 - bx0 - 1.2) / 5, by0 + 0.2).position.y = top;
+    }
+    if (scene === 'luces' || scene === 'rehen' || scene === 'zorro') {
+      backdrop(scene === 'zorro' ? 1.0 : 1.1);
+      columna(bx0 + 0.4, by0 + 0.7, 0.85); columna(bx1 - 0.4, by0 + 0.7, 0.85);
+    }
+    if (scene === 'luces') { pino(bx0 + 0.4, by1 - 0.5, 2.2); farola(bx1 - 0.5, by1 - 0.4); }
+    if (scene === 'bastidores') {
+      // telones colgados vistos desde atrás, bolsas de arena, cajones y percheros
+      const tel = mat(0x7a1a2e, { roughness: 0.85 });
+      [[nx0 + 1.5, by0 + 0.4], [nx1 - 1.5, by0 + 0.4]].forEach(([gx, gy]) => { const p = W(gx, gy); for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.2, 0.12), tel); c.position.set(p.x - 1.4 + i * 0.34, 1.6, p.z + Math.sin(i * 1.7) * 0.08); c.castShadow = true; board.add(c); } });
+      const rope = mat(0xc8a46a); for (let i = 0; i < 3; i++) { const p = W(bx0 + 0.4, 0.5 + i * 1.2); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3, 5), rope); r.position.set(p.x, 1.5, p.z); board.add(r); const bag = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), mat(0x8c7a5a)); bag.scale.y = 1.3; bag.position.set(p.x, 0.5 + i * 0.3, p.z); board.add(bag); }
+      add(piece('pila', { s: 0.9 }, () => P.crate(0.9)), bx1 - 0.5, by1 - 0.5); add(piece('pila', { s: 0.8 }, () => P.crate(0.8)), bx0 + 0.5, by1 - 0.4, 0.4);
+      add(piece('tambor_rojo', { s: 0.75 }, () => P.barrel()), bx1 - 0.45, 1.5);
+      const lb = new THREE.PointLight(0xffd9a0, 0.8, 7, 2); const pb = W(3, 1); lb.position.set(pb.x, 3, pb.z); board.add(lb);
+    }
+    if (scene === 'rehen') { pino(bx1 - 0.4, by1 - 0.5, 2.3); farola(bx0 + 0.5, by1 - 0.4); }
+    if (scene === 'zorro') {
+      add(piece('camioneta', { s: 0.82 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.0), mat(0x6e1a2c)); m.position.y = 0.5; return shadow(m); }), nx1 + 1.25, ny1 - 0.05, -Math.PI / 2);
+      add(piece('cerro_gloria', { s: 0.42 }, null), bx1 - 1.5, by0 + 1.0);
+      columna(3, 2, 0.7);   // en el hueco del medio, una columna caída de la escenografía
+      pino(bx0 + 0.4, by1 - 0.5, 2.3); farola(bx1 - 0.5, 1.2);
+    }
+    // luz de escena: azul de luna y un frente cálido
+    const fill = new THREE.PointLight(stage ? 0xffb07a : 0xbfd0ff, 0.6, 14, 2); const pc = W((nx0 + nx1) / 2, ny1 + 1); fill.position.set(pc.x, 3.5, pc.z); board.add(fill);
+  }
+
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, FLOAT_Y };
 })();
 
 // ===== JUEGO: escena 3D, animaciones y controles =====
@@ -3371,6 +3689,11 @@ tri.moveTo(0, 0.2); tri.lineTo(-0.17, -0.12); tri.lineTo(0.17, -0.12); tri.lineT
 G.arrow = new THREE.ShapeGeometry(tri);
 
 // ---------- Estado de la partida ----------
+let hostage = null;
+const otherKind = () => (charKind || 'pedro') === 'clara' ? 'pedro' : 'clara';
+const otherName = () => otherKind() === 'clara' ? 'Clara' : 'Pedro';
+// textos de la historia: {otro} es el personaje que no elegiste y {yo} el que sí
+const story = t => (t || '').replace(/\{otro\}/g, otherName()).replace(/\{yo\}/g, otherKind() === 'clara' ? 'Pedro' : 'Clara');
 let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false, floatMeshes = [];
 let LVD = {}, idx = 0, LV, state, hist = [], busy = false, hintKey = null;
 let charKind = null;
@@ -3395,9 +3718,12 @@ function disposeGroup(g) {
   g.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); });
 }
 
+// Rótulo debajo del nombre del nivel: "Capítulo 2: El Trasandino"
 function levelLabel(i) {
-  const d = LEVELS[i], who = chOf(player).name;
-  return d.chapter ? `${d.chapter.split(' · ')[0]} · ${i + 1} de ${LEVELS.length} · ${who}` : `Nivel ${i + 1} de ${LEVELS.length} · ${who}`;
+  const d = LEVELS[i];
+  if (!d.chapter) return 'Entrenamiento';
+  const [n, name] = d.chapter.split(' · ');
+  return name ? `${n}: ${name}` : n;
 }
 function buildLevel(i, opts = {}) {
   idx = i;
@@ -3416,7 +3742,7 @@ function buildLevel(i, opts = {}) {
   center = [(gx0 + gx1) / 2 * SP, (gy0 + gy1) / 2 * SP];
   const w = (gx1 - gx0) * SP, d = (gy1 - gy0) * SP;
   const themed = !!LVD.theme;
-  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
+  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' || LVD.theme === 'teatro' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
 
   // Maqueta
   if (themed) {
@@ -3446,15 +3772,18 @@ function buildLevel(i, opts = {}) {
   else { hemi.color.set(0xdde4ff); hemi.groundColor.set(0x3b3044); hemi.intensity = 0.8; sun.color.set(0xfff0d8); sun.intensity = 0.85; }
 
   // Caminos
+  const tiers = LVD.theme === 'teatro';
   const done = new Set();
   for (const [a, ns] of LV.adj) for (const b of ns) {
     const id = a < b ? a + '|' + b : b + '|' + a;
     if (done.has(id)) continue; done.add(id);
     const pa = wp(a), pb = wp(b);
-    if (pa.y > 0.01 || pb.y > 0.01) continue;
+    // en las graderías los caminos van arriba de cada escalón; las escaleras las dibuja el escenario
+    if (tiers) { if (Math.abs(pa.y - pb.y) > 0.01) continue; }
+    else if (pa.y > 0.01 || pb.y > 0.01) continue;
     const horiz = Math.abs(pa.x - pb.x) > 0.1, pw = themed ? 0.62 : 0.16;
     const seg = new THREE.Mesh(new THREE.BoxGeometry(horiz ? SP : pw, 0.05, horiz ? pw : SP), themed ? M.stone : M.path);
-    seg.position.set((pa.x + pb.x) / 2, 0.025, (pa.z + pb.z) / 2);
+    seg.position.set((pa.x + pb.x) / 2, pa.y + 0.025, (pa.z + pb.z) / 2);
     seg.receiveShadow = true;
     board.add(seg);
   }
@@ -3469,8 +3798,8 @@ function buildLevel(i, opts = {}) {
       ring.castShadow = true;
       board.add(goalMesh);
     } else {
-      if (p.y < 0.01) {
-        const n = new THREE.Mesh(themed ? G.nodeWide : G.node, themed ? M.stone : M.path); n.position.set(p.x, 0.035, p.z); n.receiveShadow = true;
+      if (p.y < 0.01 || tiers) {
+        const n = new THREE.Mesh(themed ? G.nodeWide : G.node, themed ? M.stone : M.path); n.position.set(p.x, p.y + 0.035, p.z); n.receiveShadow = true;
         board.add(n);
       }
     }
@@ -3478,13 +3807,13 @@ function buildLevel(i, opts = {}) {
     board.add(h); hitMeshes.push(h);
   }
 
-  CHARS.release(player); enemyMeshes.forEach(CHARS.release);
+  CHARS.release(player); enemyMeshes.forEach(CHARS.release); if (hostage) CHARS.release(hostage.m);
   decorTick = null; TDEC = null;
   if (finale) { CHARS.release(finale.zorro); CHARS.release(finale.corona); } finale = null;
   if (LVD.theme === 'bodega') DECOR.bodega(board, toW, SP);
   if (LVD.theme === 'finca') DECOR.finca(board, toW, SP, LV, [gx0, gy0, gx1, gy1], LVD.extra);
   if (LVD.theme === 'anden') decorTick = DECOR.anden(board, toW, SP).update;
-  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
+  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via' || LVD.theme === 'teatro') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
   // cajones que se empujan y piedras para juntar
   crateMeshes = new Map(); itemMeshes = new Map(); throwMode = false;
   for (const k of state.crates) { const c = TREN.crateMesh(); c.position.copy(wp(k)); c.rotation.y = (P(k)[0] * 7 + P(k)[1] * 3) % 4 * 0.06; board.add(c); crateMeshes.set(k, c); }
@@ -3497,15 +3826,22 @@ function buildLevel(i, opts = {}) {
   player.userData.face = 0;
   board.add(player);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
-  const kindOf = e => e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
+  const kindOf = e => e.zorro ? 'zorro' : e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
   enemyMeshes = state.en.map(e => {
     if (e.tower) {   // torre con reflector: no es un personaje, gira con el haz
       const t = TREN.reflectorTower(); t.userData.ch = { kind: 'reflector', mode: 'idle', name: 'el reflector', tower: true }; board.add(t); return t;
     }
     const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m;
   });
+  // el rehén: el personaje que no elegiste, atado a un poste
+  hostage = null;
+  if (LV.hostage) {
+    const k = otherKind(), h = CHARS.build(k); h.scale.setScalar(FIG); board.add(h);
+    const post = TREN.hostagePost(); board.add(post);
+    hostage = { m: h, post, kind: k };
+  }
   // escondites: barricas, bancos y valijas o, en la Vía Blanca, el público
-  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
+  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' || LVD.theme === 'teatro' ? 'tren' : null);
 
   // Sol y sombras según el tamaño del tablero
   const R = Math.max(w, d);
@@ -3520,15 +3856,16 @@ function buildLevel(i, opts = {}) {
   introCamera();
   // Interfaz
   $('#lvNum').textContent = levelLabel(i);
+  $('#lvBadge').textContent = i + 1;
   $('#lvName').textContent = LV.name;
-  $('#tipTxt').textContent = LV.tip;
+  $('#tipTxt').textContent = story(LV.tip);
   $('#tip').hidden = false; $('#tip').style.opacity = 1;
   hideOverlays();
   if (LVD.intro && !opts.noIntro) {
     const [cNum, cName] = LVD.chapter.split(' · ');
     $('#chapNum').textContent = cNum;
     $('#chapTitle').textContent = cName || LVD.name;
-    $('#chapTxt').textContent = LVD.intro;
+    $('#chapTxt').textContent = story(LVD.intro);
     setChapArt(LVD.art);
     $('#postal').hidden = true;
     $('#chapBox').hidden = false;
@@ -3538,12 +3875,35 @@ function buildLevel(i, opts = {}) {
   updateHud();
 }
 
+// El rehén: atado al poste mirando al frente; suelto, festeja al costado de su punto
+function placeHostage(freed, anim) {
+  if (!hostage) return;
+  const p = wp(LV.hostage), h = hostage.m, ch = chOf(h);
+  hostage.post.position.set(p.x, p.y, p.z - 0.42);
+  const tied = new THREE.Vector3(p.x, p.y, p.z - 0.16), free = new THREE.Vector3(p.x + 0.55, p.y, p.z - 0.55);
+  tieUp(h, !freed);
+  if (h.userData.rope) h.userData.rope.visible = !freed;
+  ch.mode = freed ? 'cheer' : 'idle';
+  h.quaternion.setFromAxisAngle(Y, freed ? angleOf(0, 1) + 0.6 : 0);
+  if (!anim) { h.position.copy(freed ? free : tied); return Promise.resolve(); }
+  return tween(380, u => h.position.lerpVectors(tied, free, smooth(u)));
+}
+// Palanca del tablero de luces: arriba = luces prendidas, abajo = apagadas
+function setLever(dark, anim) {
+  const L = TDEC && TDEC.lever ? TDEC.lever() : null; if (!L) return;
+  const a = dark ? 0.75 : -0.6;
+  if (!anim) { L.rotation.x = a; return; }
+  const a0 = L.rotation.x; tween(260, u => { L.rotation.x = a0 + (a - a0) * u; });
+}
+
 // Coloca todo según el estado, sin animar (para deshacer y reiniciar)
 function snap() {
   graveCount = 0;
   player.position.copy(ppos(state, state.p));
   player.quaternion.setFromAxisAngle(Y, player.userData.face || 0);
   floatMeshes.forEach((m, i) => { m.position.copy(wp(floatPos(LV, state, i))); m.rotation.y = state.fl[i].rdir > 0 ? 0 : Math.PI; });
+  placeHostage(state.freed, false);
+  setLever(state.dark, false);
   chOf(player).mode = state.over === 'won' ? 'cheer' : 'idle';
   finaleMood();
   state.en.forEach((e, i) => {
@@ -3565,7 +3925,7 @@ function snap() {
     state.crates.forEach((k, i) => { ms[i].position.copy(wp(k)); crateMeshes.set(k, ms[i]); });
   }
   itemMeshes.forEach((m, k) => { m.visible = state.items.includes(k); m.scale.setScalar(1); m.position.copy(wp(k)); });
-  if (TDEC && TDEC.setLights) TDEC.setLights(state.moves, state.crates);
+  if (TDEC && TDEC.setLights) TDEC.setLights(state.moves, state.crates, state.dark);
   throwMode = false; updateStoneBtn();
   if (state.over === 'caught') {
     const a = state.by === 'train' ? wp(state.p).add(new THREE.Vector3(-(LV.trains[state.train].dir || 1), 0, 0))
@@ -3587,7 +3947,7 @@ function placeFinale() {
     c.position.copy(wp(LV.goal)); c.position.y = 0.32;
     board.add(c); finale.corona = c;
   }
-  if (!finale.zorro && CHARS.has('zorro')) {
+  if (!finale.zorro && F.zorro && CHARS.has('zorro')) {
     const z = CHARS.build('zorro'); z.scale.setScalar(FIG);
     z.position.copy(toW(F.zorro[0], F.zorro[1]));
     const [dx, dy] = DIRS[F.face || 'N']; z.quaternion.setFromAxisAngle(Y, angleOf(dx, dy));
@@ -3628,7 +3988,7 @@ function tieUp(m, on) {
 function placeTied(m, i) {
   const t = tiedSpot(i), ch = chOf(m);
   m.position.copy(t.pos);
-  if (ch.model) { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }
+  if (ch.model && ch.kind !== 'zorro') { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }   // el Zorro no tiene clip de atado: queda tirado
   else { m.quaternion.copy(lyingQuat()); ch.mode = 'down'; }
   tieUp(m, true);
 }
@@ -3649,9 +4009,17 @@ function badge(text, bg, fg, kind) {
     x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = bg; x.fill();
     x.lineWidth = 6; x.strokeStyle = '#d8b25e'; x.stroke();
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = (text.length > 1 && text !== '↔' ? '600 50px' : '700 62px') + ' "Barlow Condensed", Arial, sans-serif';
-    x.fillText(text, 64, 68);
-    if (kind === 'tren' || kind === 'apaga' || kind === 'prende') { x.font = '600 18px "Barlow Condensed", Arial'; x.fillText(kind.toUpperCase(), 64, 104); }
+    if (kind === 'luz') {   // palanca de luces: foquito prendido o apagado
+      const on = text === 'on';
+      x.beginPath(); x.arc(64, 54, 22, 0, Math.PI * 2); x.fillStyle = on ? '#ffd96b' : '#4a4460'; x.fill();
+      x.fillStyle = fg; x.fillRect(53, 74, 22, 8); x.fillRect(56, 84, 16, 6);
+      if (on) { x.strokeStyle = '#ffd96b'; x.lineWidth = 5; [[-1, -1], [1, -1], [-1.3, 0.2], [1.3, 0.2], [0, -1.4]].forEach(([dx, dy]) => { x.beginPath(); x.moveTo(64 + dx * 28, 54 + dy * 28); x.lineTo(64 + dx * 36, 54 + dy * 36); x.stroke(); }); }
+      x.font = '700 16px "Archivo", Arial'; x.fillText('LUCES', 64, 104);
+    } else {
+      x.font = (text.length > 1 && text !== '↔' ? '600 50px' : '700 62px') + ' "Archivo", Arial, sans-serif';
+      x.fillText(text, 64, 68);
+    }
+    if (kind === 'tren' || kind === 'apaga' || kind === 'prende') { x.font = '600 18px "Archivo", Arial'; x.fillText(kind.toUpperCase(), 64, 104); }
     const t = new THREE.CanvasTexture(cv);
     BADGES[key] = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
   }
@@ -3674,7 +4042,11 @@ function drawMarkers() {
       continue;
     }
     const f = facing(LV, e), a = wp(e.pos);
-    if (e.tower) { const tm = enemyMeshes[state.en.indexOf(e)]; tm && tm.userData.setBeam && tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP); }
+    if (e.tower) {
+      const tm = enemyMeshes[state.en.indexOf(e)];
+      if (tm && tm.userData.setBeam) tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP);
+      if (tm && tm.userData.setPower) tm.userData.setPower(!(e.power && state.dark));
+    }
     const nf = nextFacing(LV, e);
     if (nf && nf !== f) {
       const c = wp(nf);
@@ -3715,6 +4087,9 @@ function drawMarkers() {
     const [x, y] = P(l.beam[0]), p = wp(l.beam[0]);
     const sp = badge(String(n), on ? '#e5574a' : '#efe3c8', on ? '#fff' : '#2b2117', on ? 'apaga' : 'prende'); sp.position.set(p.x, 1.25, p.z); markers.add(sp);
   });
+  // palanca del tablero de luces y punto del rehén
+  if (LV.sw) { const p = wp(LV.sw), sp = badge(state.dark ? 'off' : 'on', '#1f1b33', '#f4eee2', 'luz'); sp.position.set(p.x, p.y + 1.2, p.z); markers.add(sp); flat(G.ring, M.floatRoute, p, 0.05).scale.setScalar(1.1); }
+  if (LV.hostage && !state.freed) flat(G.ring, M.floatRoute, wp(LV.hostage), 0.05).scale.setScalar(1.25);
   // carros: su recorrido en puntos dorados y una flecha hacia dónde va
   LV.floats.forEach((F, i) => {
     const st = state.fl[i], cur = F.route[st.ri];
@@ -3856,6 +4231,19 @@ async function playTurn(prev, r) {
     await Promise.all([walkTo(player, from, to, 560), tween(560, u => { cm && cm.position.lerpVectors(c0, c1, smooth(u)); })]);
     pc.mode = 'idle';
   } else if (!th && !stay) await walkTo(player, from, to);
+  const swv = ev.find(e => e.k === 'switch'), frv = ev.find(e => e.k === 'free');
+  if (swv) {   // la palanca: se apagan (o prenden) los reflectores y las candilejas
+    pc.mode = 'push'; setLever(swv.dark, true);
+    if (TDEC && TDEC.setLights) TDEC.setLights(prev.moves, prev.crates, swv.dark);
+    state.en.forEach((e, i) => { if (e.power && enemyMeshes[i].userData.setPower) enemyMeshes[i].userData.setPower(!swv.dark); });
+    toast(swv.dark ? 'Apagaste las luces del escenario.' : 'Las luces se prendieron otra vez.');
+    await new Promise(res => setTimeout(res, 260)); pc.mode = 'idle';
+  }
+  if (frv) {   // soltás al rehén
+    pc.mode = 'push'; await new Promise(res => setTimeout(res, 220));
+    await placeHostage(true, true); pc.mode = 'idle';
+    toast(`¡${otherName()} está libre!`);
+  }
   if (pick) {   // junta la piedra
     const m = itemMeshes.get(pick.at), p0 = m.position.clone();
     await tween(300, u => { m.position.y = p0.y + Math.sin(Math.PI * u) * 0.6 + u * 0.4; m.scale.setScalar(1 - u); });
@@ -3891,7 +4279,7 @@ async function playTurn(prev, r) {
     return turnTo(enemyMeshes[i], angleOf(dx, dz));
   }));
   if (TDEC) TDEC.setDoors(r.s.moves, true, tween);
-  if (TDEC && TDEC.setLights) TDEC.setLights(r.s.moves, r.s.crates);
+  if (TDEC && TDEC.setLights) TDEC.setLights(r.s.moves, r.s.crates, r.s.dark);
   const barks = ev.filter(e => e.k === 'bark');
   if (barks.length) { barks.forEach(b => { chOf(enemyMeshes[b.id]).mode = 'bark'; }); await tween(380, () => {}); barks.forEach(b => { chOf(enemyMeshes[b.id]).mode = 'idle'; }); }
   const lightHit = caught && caught.light !== undefined;
@@ -3951,6 +4339,8 @@ async function tryMove(to) {
   busy = false; updateStoneBtn(); updateStayBtn();
   drawMarkers();
   afterTurn();
+  if (!state.over && state.p === LV.goal && !goalOK(LV, state))
+    toast(LV.hostage && !state.freed ? `Primero hay que soltar a ${otherName()}.` : 'Falta sacar del medio al Zorro.');
 }
 
 function afterTurn() {
@@ -3963,11 +4353,11 @@ function afterTurn() {
     const grapes = perfect ? 3 : n <= min + 2 ? 2 : 1;
     $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<svg class="${k < grapes ? '' : 'off'}" viewBox="0 0 34 40"><use href="#uva"/></svg>`).join('');
     $('#winGrapes').setAttribute('aria-label', `${grapes} de 3 racimos`);
-    $('#winTitle').textContent = perfect ? '¡Cosecha perfecta!' : '¡Llegaste!';
-    $('#winChip').textContent = perfect ? 'Recorrido perfecto' : `Se puede en ${min}`;
+    $('#winTitle').textContent = perfect ? '¡Perfecto!' : '¡Pasaste!';
+    $('#winMoves').textContent = n; $('#winMin').textContent = min;
     $('#winTxt').textContent = perfect
-      ? `Lo hiciste en ${n} movidas, igual que el resolvedor.`
-      : `Lo hiciste en ${n} movidas. El camino más corto tiene ${min}.`;
+      ? 'Lo hiciste con las movidas justas: tres racimos.'
+      : `Hay un camino de ${min} movidas. Repetilo para llevarte los tres racimos.`;
     $('#winNext').textContent = idx < LEVELS.length - 1 ? 'Siguiente' : 'Ver niveles';
     $('#winBox').hidden = false;
   } else if (state.over === 'caught' && state.by === 'light') {
@@ -3979,6 +4369,11 @@ function afterTurn() {
     const who = chOf(player).name;
     $('#lostTitle').textContent = `El perro alcanzó a ${who}`;
     $('#lostTxt').textContent = 'Si pasás a dos casilleros o menos, el perro te sigue. Pero su cadena no da más que hasta el círculo: alejalo y rodealo, o distraelo con una piedra.';
+    $('#lostBox').hidden = false;
+  } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].zorro) {
+    const who = chOf(player).name;
+    $('#lostTitle').textContent = `El Zorro Funes atrapó a ${who}`;
+    $('#lostTxt').textContent = 'Al Zorro no se lo agarra de frente ni de costado: hay que llegarle justo por la espalda, desde el punto que queda detrás de él.';
     $('#lostBox').hidden = false;
   } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].tower) {
     const who = chOf(player).name;
@@ -4036,10 +4431,10 @@ function hint() {
 // ---------- Interfaz ----------
 function updateHud() {
   $('#moves').textContent = state.moves;
-  $('#minTxt').textContent = `mín. ${VERIFIED[idx].min}`;
+  $('#minTxt').textContent = `mínimo ${VERIFIED[idx].min}`;
   $('#bUndo').disabled = !hist.length;
 }
-function hideOverlays() { $('#winBox').hidden = true; $('#lostBox').hidden = true; $('#lvSheet').hidden = true; $('#chapBox').hidden = true; }
+function hideOverlays() { $('#postal').hidden = true; $('#winBox').hidden = true; $('#lostBox').hidden = true; $('#lvSheet').hidden = true; $('#chapBox').hidden = true; }
 function hideTip() { const t = $('#tip'); if (!t.hidden) { t.style.opacity = 0; setTimeout(() => { if (t.style.opacity === '0') { t.hidden = true; fitCamera(); } }, 300); } }
 function showTip() { const t = $('#tip'); t.hidden = false; t.style.opacity = 1; fitCamera(); }
 let toastTimer;
@@ -4061,22 +4456,43 @@ function showPostal() {
 }
 function hidePostal() { const pc = $('#postal'); pc.classList.remove('in'); pc.classList.add('out'); clearTimeout(postalTimer); postalTimer = setTimeout(() => { pc.hidden = true; }, 450); }
 
+// Racimos ganados en un nivel según tu mejor marca (0 si no lo pasaste)
+function grapesFor(i) {
+  const b = best[i], m = VERIFIED[i].min;
+  return !b ? 0 : b <= m ? 3 : b <= m + 2 ? 2 : 1;
+}
+// Menú de niveles: un bloque por capítulo, con la ilustración del lugar arriba y una ficha por nivel
 function openLevels() {
   if (busy) return;
   const ul = $('#lvList'); ul.innerHTML = '';
+  const groups = [];
   LEVELS.forEach((d, i) => {
-    const v = VERIFIED[i];
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.className = 'tt-row';
-    b.setAttribute('aria-current', i === idx ? 'true' : 'false');
-    b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${d.art ? `<img class="thumb" alt="" loading="lazy" src="${d.art}">` : ''}<span class="tx"><strong></strong><small></small></span></span><span class="num">${v.min || '–'}</span><span class="num best">${best[i] || '·'}</span>`;
-    b.querySelector('strong').textContent = d.name;
-    b.querySelector('small').textContent = d.place ? `${d.chapter.split(' · ')[0]} · ${d.place}` : (d.chapter || 'Entrenamiento');
-    b.onclick = () => buildLevel(i);
-    li.appendChild(b); ul.appendChild(li);
+    const key = d.chapter || 'Entrenamiento';
+    let g = groups.find(x => x.key === key);
+    if (!g) { g = { key, art: d.art, items: [] }; groups.push(g); }
+    g.items.push(i);
   });
+  for (const g of groups) {
+    const li = document.createElement('li'); li.className = 'chap-block';
+    const [n, name] = g.key.split(' · ');
+    const head = document.createElement('div'); head.className = 'chap-head';
+    if (g.art) head.style.backgroundImage = `url("${g.art}")`;
+    head.innerHTML = '<span><small></small></span>';
+    head.querySelector('span').append(name || n); head.querySelector('small').textContent = name ? n : '';
+    const tiles = document.createElement('div'); tiles.className = 'tiles';
+    for (const i of g.items) {
+      const b = document.createElement('button'); b.className = 'tile';
+      b.setAttribute('aria-current', i === idx ? 'true' : 'false');
+      const gr = grapesFor(i);
+      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<i class="${k < gr ? 'on' : ''}"></i>`).join('')}</span>`;
+      b.querySelector('.t').textContent = LEVELS[i].name;
+      b.onclick = () => buildLevel(i);
+      tiles.appendChild(b);
+    }
+    li.append(head, tiles); ul.appendChild(li);
+  }
   $('#lvSheet').hidden = false;
+  const cur = ul.querySelector('[aria-current="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
 }
 
 $('#bUndo').onclick = undo;
@@ -4121,11 +4537,11 @@ function showOutro() {
   const [cNum] = (LVD.chapter || '').split(' · ');
   $('#chapNum').textContent = 'Fin del ' + (cNum || 'capítulo').toLowerCase();
   $('#chapTitle').textContent = LVD.outroTitle || 'La corona sigue lejos';
-  const other = chOf(player).kind === 'clara' ? 'Pedro' : 'Clara';
-  $('#chapTxt').textContent = LVD.outro.replace(/\{otro\}/g, other);
+  $('#chapTxt').textContent = story(LVD.outro);
   setChapArt(LVD.art);
-  $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Continuará…';
-  $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'route';
+  $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Fin · volver a la portada';
+  $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'title';
+  if (idx === LEVELS.length - 1) $('#chapNum').textContent = 'Fin';
   $('#chapBox').hidden = false;
 }
 function setChapArt(src) {
@@ -4138,10 +4554,17 @@ $('#postal').onclick = hidePostal;
 $('#chapGo').onclick = () => {
   const nx = $('#chapBox').dataset.next; delete $('#chapBox').dataset.next;
   $('#chapBox').hidden = true; $('#chapGo').textContent = 'Empezar';
-  if (nx === 'route') openLevels(); else if (nx) buildLevel(+nx); else showPostal();
+  if (nx === 'route') openLevels(); else if (nx === 'title') openPicker(); else if (nx) buildLevel(+nx); else showPostal();
 };
 $('#bMap').onclick = () => setOverview(!overview);
 $('#lvChar').onclick = () => { $('#lvSheet').hidden = true; openPicker(); };
+// Portada: Jugar (o Seguir) cierra la portada y entra al nivel donde quedaste
+$('#pkPlay').onclick = () => {
+  if (!charKind) { setCharacter(pk && pk.hover || 'pedro'); }
+  $('#picker').hidden = true;
+  if ($('#chapBox').hidden && !state.moves) showPostal();
+};
+$('#pkLevels').onclick = () => { if (!charKind) setCharacter('pedro'); $('#picker').hidden = true; openLevels(); };
 
 // Toques sobre el tablero
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -4193,12 +4616,19 @@ function setupPicker() {
   const key = new THREE.DirectionalLight(0xfff0d8, 0.9); key.position.set(-2, 5, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
   s.add(key);
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.3, 48), M.top);
-  floor.position.y = -0.15; floor.receiveShadow = true; s.add(floor);
+  const rim = new THREE.DirectionalLight(0xff7aa0, 0.7); rim.position.set(2.5, 2.5, -3); s.add(rim);
+  // piso invisible que solo recibe las sombras, y un charco de luz debajo de los dos
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.38 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128;
+  const gx = glowC.getContext('2d'), gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gg.addColorStop(0, 'rgba(255,190,150,.32)'); gg.addColorStop(1, 'rgba(255,190,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.scale.set(1.25, 0.8, 1); pool.position.y = 0.002; s.add(pool);
   const c = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   c.position.set(0, 1.25, 3.7); c.lookAt(0, 0.58, 0);
-  const pedro = CHARS.build('pedro'); pedro.position.x = -0.72; s.add(pedro);
-  const clara = CHARS.build('clara'); clara.position.x = 0.72; s.add(clara);
+  const pedro = CHARS.build('pedro'); pedro.position.x = -0.6; s.add(pedro);
+  const clara = CHARS.build('clara'); clara.position.x = 0.6; s.add(clara);
   pk = { r, s, c, figs: { pedro, clara } };
 }
 function renderPicker(t) {
@@ -4206,8 +4636,10 @@ function renderPicker(t) {
   const W = pkCanvas.clientWidth, H = pkCanvas.clientHeight;
   if (!W || !H) return;
   if (pkCanvas.width !== Math.round(W * pk.r.getPixelRatio())) { pk.r.setSize(W, H, false); }
-  pk.c.aspect = W / H;
-  pk.c.fov = W / H < 1.1 ? 40 : 30;
+  // encuadre: los dos enteros, con los pies a 3/4 de la altura (abajo van los botones con los nombres)
+  const asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.05 / (k * asp), 2.0 / k), vh = k * d, cy = 0.27 * vh;
+  pk.c.aspect = asp; pk.c.fov = 30;
+  pk.c.position.set(0, cy + 0.55, d); pk.c.lookAt(0, cy, 0);
   pk.c.updateProjectionMatrix();
   for (const [k, f] of Object.entries(pk.figs)) {
     const sel = pk.hover === k;
@@ -4219,8 +4651,15 @@ function renderPicker(t) {
 function openPicker() {
   if (!pk) setupPicker();
   pk.hover = charKind;
-  document.querySelectorAll('.pk').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === charKind ? 'true' : 'false'));
+  updatePicker();
   $('#picker').hidden = false;
+}
+function updatePicker() {
+  document.querySelectorAll('.pk').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === charKind ? 'true' : 'false'));
+  const started = idx > 0 || Object.keys(best).length > 0;
+  $('#pkPlayTxt').textContent = started ? 'Seguir' : 'Jugar';
+  $('#pkNote').textContent = !charKind ? 'Elegí con quién vas esta noche.'
+    : started ? `Seguís con ${chOf(player).name} en el nivel ${idx + 1}: ${LEVELS[idx].name}.` : `Vas con ${chOf(player).name}. Tocá el otro para cambiar.`;
 }
 function setCharacter(kind) {
   charKind = kind;
@@ -4229,10 +4668,9 @@ function setCharacter(kind) {
   CHARS.release(player); board.remove(player);
   player = CHARS.build(kind); player.scale.setScalar(FIG); player.userData.face = face; board.add(player);
   snap();
-  $('#lvNum').textContent = levelLabel(idx);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
-  $('#picker').hidden = true;
-  if (!state.over) toast(`Esta noche vas con ${chOf(player).name}.`);
+  if (pk) pk.hover = kind;
+  updatePicker();
 }
 document.querySelectorAll('.pk').forEach(b => {
   b.addEventListener('click', () => setCharacter(b.dataset.k));
@@ -4462,7 +4900,7 @@ function start(data) {
     if (data.path.length) { $('#tip').hidden = true; snap(); afterTurn(); }
   }
   updateHud();
-  if (!charKind) openPicker();
+  openPicker();   // siempre se arranca por la portada
   requestAnimationFrame(frame);
 }
 // Cuando termina de cargar el Pedro animado, reemplaza al de bloques
@@ -4482,7 +4920,7 @@ CHARS.onModel = kind => {
   if ((kind === 'vigia' || kind === 'sereno') && board && !busy && state) {
     enemyMeshes = enemyMeshes.map((m, i) => {
       const e = state.en[i]; if (e.t === 'dog' || e.tower) return m;
-      const want = e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
+      const want = e.zorro ? 'zorro' : e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
       if (want !== kind) return m;
       const n = CHARS.build(kind); n.scale.copy(m.scale); n.position.copy(m.position); n.quaternion.copy(m.quaternion);
       n.userData.face = m.userData.face; chOf(n).mode = chOf(m).mode;
@@ -4507,6 +4945,7 @@ DECOR.loadProps('escenario_model.js');
 TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
 TREN.loadKit('via_model.js', null, 'KIT_VIA');
+TREN.loadKit('teatro_model.js', null, 'KIT_TEATRO');
 window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 

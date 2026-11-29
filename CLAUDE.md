@@ -14,9 +14,9 @@ El jugador elige con quién va esa noche:
 La banda (todos en bordó):
 - **Vigía**: poncho bordó y gorro de lana, se queda quieto mirando en una dirección.
 - **Sereno**: saco bordó largo, gorra y farol de kerosene encendido; hace una ronda fija.
-- **Zorro Funes**: el jefe (todavía no está en el juego).
+- **Zorro Funes**: el jefe. Aparece al lado de la salida en los finales de capítulo y es enemigo en el nivel 30 (solo se lo agarra por la espalda).
 
-Capítulos: 1 La finca (hecho), 2 El Trasandino (hecho), 3 La playa de camiones (hecho), 4 La Vía Blanca (hecho), 5 El Teatro Griego.
+Capítulos: 1 La finca (hecho), 2 El Trasandino (hecho), 3 La playa de camiones (hecho), 4 La Vía Blanca (hecho), 5 El Teatro Griego (hecho). El juego está completo: 30 niveles.
 
 ## Reglas del juego (src/logic.js)
 
@@ -146,9 +146,33 @@ Se hizo en paralelo a lo de arriba y se fusionó a mano el 1/11 (fusión de tres
 - Ilustraciones del capítulo 4: capturas del juego con filtro de pintura (no hay créditos de Canva).
 - El nivel 22 tenía al capataz y a un vigía en el mismo punto al empezar: se corrigió el `start` de la ronda (7).
 
+## Interfaz nueva "moderna y simple" (29/11/2026)
+
+Rober dijo que la portada, la interfaz y las letras se veían "muy IA" y eligió el estilo moderno simple, tipo Lara Croft GO. Reemplaza a la etiqueta de vino del 1/11:
+- Una sola familia tipográfica: **Archivo** (Google Fonts, con eje de ancho `wdth`; el logo usa 125 y peso 900). Nada de mayúsculas espaciadas ni filetes dorados.
+- Colores planos en `:root` (page.html): `--ink` #1f1b33 (paneles), `--bone` #f4eee2 (texto y botones claros), `--malbec` #9b2546 (acción principal), `--gold` #f2b431 (pista, racimos), `--alert` #e5574a.
+- **Portada** (`#picker`, se muestra siempre al abrir): logo "SIGILO / en la bodega" con la flecha roja de la mirada, Pedro y Clara en 3D (tocás uno para elegir), botón grande **Jugar/Seguir** (`#pkPlay`), "Elegir nivel" e "Instalar". Con el celular acostado, logo y botón a la izquierda y los personajes a la derecha.
+- Arriba en el nivel: número del nivel en un cuadrado (`#lvBadge`), nombre, "Capítulo N: Nombre" (`levelLabel`), movidas con "mínimo N" y botón de menú (`#bLevels`, abre los niveles).
+- Abajo: botones redondos sólidos solo con ícono (Deshacer, Reiniciar, Pista dorada, Mapa); Piedra y Quedarse son píldoras bordó con nombre.
+- Niveles: un bloque por capítulo con su ilustración y una ficha por nivel con los racimos ganados (`grapesFor`).
+- Victoria: "¡Perfecto!" o "¡Pasaste!", racimos, tus movidas y el mínimo. Derrota: pantalla bordó con el ojo.
+
+## Capítulo 5: El Teatro Griego (29/11/2026)
+
+- Niveles 25 a 30 (`theme: 'teatro'`, escenas `portones`, `graderias`, `luces`, `bastidores`, `rehen`, `zorro` en `TREN.build` → `buildTeatro`). Cielos `noche`, `luna` y `alba` (el final, al amanecer). El 25 tiene `intro` y el 30 `outro`; el último botón dice "Fin · volver a la portada".
+- Los textos (`intro`, `tip`, `outro`) aceptan `{otro}` (el personaje que no elegiste, el rehén) y `{yo}`; los reemplaza `story()` en game.js.
+- **Reglas nuevas** en logic.js:
+  - **Alturas**: un vigía no ve puntos de otra altura (`heights`; `heightOf`). Las filas de las graderías son escalones (`tierRows({fila: altura}, ancho)` en levels.js). Afecta también la bodega y el techo del tren, pero sus mínimos no cambiaron. Con `theme: 'teatro'` los caminos se dibujan arriba de cada escalón y `buildTeatro` pone escaleras entre filas; `climb: [0, 1]` hace que suban en diagonal.
+  - **Tablero de luces**: `switch: [x, y]`; pisarlo cambia `s.dark`. Los reflectores con `power: true` y los faros (`lights`) con `power: true` no ven ni iluminan cuando está apagado. La palanca (`tablero_palanca` del kit) baja y sube; sobre el punto hay un cartel con un foquito.
+  - **Rehén**: `hostage: [x, y]`; pasar por ahí lo suelta (`s.freed`). Sin soltarlo, la salida no cuenta (`goalOK`). En el tablero es el otro personaje atado a un poste; al soltarlo festeja al costado.
+  - **El Zorro**: patrulla con `zorro: true`. Solo se lo saca entrando desde el punto que tiene detrás (`behindOf`); de costado o de frente, perdés. Con el Zorro en el nivel, también hay que sacarlo para ganar.
+- Kit de Blender `assets/modelos/teatro/` (+ `teatro_kit.blend`) en `docs/teatro_model.js` (`window.KIT_TEATRO`): portón del Parque, columna, escenario (muro con telón), tablero de luces (con `tablero_palanca` aparte), camioneta del Zorro (F-100 bordó, trompa a +X), pino, Cerro de la Gloria y poste del rehén. Los reflectores, farolas y cajones vienen de los kits de la Vía Blanca y de la playa.
+- Escondites `b` en el teatro: bancos y valijas (estilo `tren` de `DECOR.coverSpot`).
+- Casos de búsqueda: `tools/casos/c25..c30.js`. `search2.js` ahora descarta guardias en el mismo punto y conoce `zorro` y `power`.
+- Ilustraciones del capítulo 5: capturas del juego con filtro de pintura.
+
 ## Ideas pendientes
 
-- Darle función a la pasarela (desde arriba no te ven los de abajo) y a las barricas (tapan la vista).
 - Pantallas de capítulo con las imágenes de Gemini de fondo.
 - Modelo propio del guarda en Blender (hoy usa el del vigía).
-- Capítulos 3 a 5 con su escenario.
+- Ilustraciones de Canva para los capítulos 3 a 5 (hoy son capturas con filtro).

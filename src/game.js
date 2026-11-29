@@ -75,6 +75,11 @@ tri.moveTo(0, 0.2); tri.lineTo(-0.17, -0.12); tri.lineTo(0.17, -0.12); tri.lineT
 G.arrow = new THREE.ShapeGeometry(tri);
 
 // ---------- Estado de la partida ----------
+let hostage = null;
+const otherKind = () => (charKind || 'pedro') === 'clara' ? 'pedro' : 'clara';
+const otherName = () => otherKind() === 'clara' ? 'Clara' : 'Pedro';
+// textos de la historia: {otro} es el personaje que no elegiste y {yo} el que sí
+const story = t => (t || '').replace(/\{otro\}/g, otherName()).replace(/\{yo\}/g, otherKind() === 'clara' ? 'Pedro' : 'Clara');
 let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false, floatMeshes = [];
 let LVD = {}, idx = 0, LV, state, hist = [], busy = false, hintKey = null;
 let charKind = null;
@@ -99,9 +104,12 @@ function disposeGroup(g) {
   g.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); });
 }
 
+// Rótulo debajo del nombre del nivel: "Capítulo 2: El Trasandino"
 function levelLabel(i) {
-  const d = LEVELS[i], who = chOf(player).name;
-  return d.chapter ? `${d.chapter.split(' · ')[0]} · ${i + 1} de ${LEVELS.length} · ${who}` : `Nivel ${i + 1} de ${LEVELS.length} · ${who}`;
+  const d = LEVELS[i];
+  if (!d.chapter) return 'Entrenamiento';
+  const [n, name] = d.chapter.split(' · ');
+  return name ? `${n}: ${name}` : n;
 }
 function buildLevel(i, opts = {}) {
   idx = i;
@@ -120,7 +128,7 @@ function buildLevel(i, opts = {}) {
   center = [(gx0 + gx1) / 2 * SP, (gy0 + gy1) / 2 * SP];
   const w = (gx1 - gx0) * SP, d = (gy1 - gy0) * SP;
   const themed = !!LVD.theme;
-  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
+  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' || LVD.theme === 'teatro' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
 
   // Maqueta
   if (themed) {
@@ -150,15 +158,18 @@ function buildLevel(i, opts = {}) {
   else { hemi.color.set(0xdde4ff); hemi.groundColor.set(0x3b3044); hemi.intensity = 0.8; sun.color.set(0xfff0d8); sun.intensity = 0.85; }
 
   // Caminos
+  const tiers = LVD.theme === 'teatro';
   const done = new Set();
   for (const [a, ns] of LV.adj) for (const b of ns) {
     const id = a < b ? a + '|' + b : b + '|' + a;
     if (done.has(id)) continue; done.add(id);
     const pa = wp(a), pb = wp(b);
-    if (pa.y > 0.01 || pb.y > 0.01) continue;
+    // en las graderías los caminos van arriba de cada escalón; las escaleras las dibuja el escenario
+    if (tiers) { if (Math.abs(pa.y - pb.y) > 0.01) continue; }
+    else if (pa.y > 0.01 || pb.y > 0.01) continue;
     const horiz = Math.abs(pa.x - pb.x) > 0.1, pw = themed ? 0.62 : 0.16;
     const seg = new THREE.Mesh(new THREE.BoxGeometry(horiz ? SP : pw, 0.05, horiz ? pw : SP), themed ? M.stone : M.path);
-    seg.position.set((pa.x + pb.x) / 2, 0.025, (pa.z + pb.z) / 2);
+    seg.position.set((pa.x + pb.x) / 2, pa.y + 0.025, (pa.z + pb.z) / 2);
     seg.receiveShadow = true;
     board.add(seg);
   }
@@ -173,8 +184,8 @@ function buildLevel(i, opts = {}) {
       ring.castShadow = true;
       board.add(goalMesh);
     } else {
-      if (p.y < 0.01) {
-        const n = new THREE.Mesh(themed ? G.nodeWide : G.node, themed ? M.stone : M.path); n.position.set(p.x, 0.035, p.z); n.receiveShadow = true;
+      if (p.y < 0.01 || tiers) {
+        const n = new THREE.Mesh(themed ? G.nodeWide : G.node, themed ? M.stone : M.path); n.position.set(p.x, p.y + 0.035, p.z); n.receiveShadow = true;
         board.add(n);
       }
     }
@@ -182,13 +193,13 @@ function buildLevel(i, opts = {}) {
     board.add(h); hitMeshes.push(h);
   }
 
-  CHARS.release(player); enemyMeshes.forEach(CHARS.release);
+  CHARS.release(player); enemyMeshes.forEach(CHARS.release); if (hostage) CHARS.release(hostage.m);
   decorTick = null; TDEC = null;
   if (finale) { CHARS.release(finale.zorro); CHARS.release(finale.corona); } finale = null;
   if (LVD.theme === 'bodega') DECOR.bodega(board, toW, SP);
   if (LVD.theme === 'finca') DECOR.finca(board, toW, SP, LV, [gx0, gy0, gx1, gy1], LVD.extra);
   if (LVD.theme === 'anden') decorTick = DECOR.anden(board, toW, SP).update;
-  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
+  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via' || LVD.theme === 'teatro') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
   // cajones que se empujan y piedras para juntar
   crateMeshes = new Map(); itemMeshes = new Map(); throwMode = false;
   for (const k of state.crates) { const c = TREN.crateMesh(); c.position.copy(wp(k)); c.rotation.y = (P(k)[0] * 7 + P(k)[1] * 3) % 4 * 0.06; board.add(c); crateMeshes.set(k, c); }
@@ -201,15 +212,22 @@ function buildLevel(i, opts = {}) {
   player.userData.face = 0;
   board.add(player);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
-  const kindOf = e => e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
+  const kindOf = e => e.zorro ? 'zorro' : e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
   enemyMeshes = state.en.map(e => {
     if (e.tower) {   // torre con reflector: no es un personaje, gira con el haz
       const t = TREN.reflectorTower(); t.userData.ch = { kind: 'reflector', mode: 'idle', name: 'el reflector', tower: true }; board.add(t); return t;
     }
     const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m;
   });
+  // el rehén: el personaje que no elegiste, atado a un poste
+  hostage = null;
+  if (LV.hostage) {
+    const k = otherKind(), h = CHARS.build(k); h.scale.setScalar(FIG); board.add(h);
+    const post = TREN.hostagePost(); board.add(post);
+    hostage = { m: h, post, kind: k };
+  }
   // escondites: barricas, bancos y valijas o, en la Vía Blanca, el público
-  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
+  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' || LVD.theme === 'teatro' ? 'tren' : null);
 
   // Sol y sombras según el tamaño del tablero
   const R = Math.max(w, d);
@@ -224,15 +242,16 @@ function buildLevel(i, opts = {}) {
   introCamera();
   // Interfaz
   $('#lvNum').textContent = levelLabel(i);
+  $('#lvBadge').textContent = i + 1;
   $('#lvName').textContent = LV.name;
-  $('#tipTxt').textContent = LV.tip;
+  $('#tipTxt').textContent = story(LV.tip);
   $('#tip').hidden = false; $('#tip').style.opacity = 1;
   hideOverlays();
   if (LVD.intro && !opts.noIntro) {
     const [cNum, cName] = LVD.chapter.split(' · ');
     $('#chapNum').textContent = cNum;
     $('#chapTitle').textContent = cName || LVD.name;
-    $('#chapTxt').textContent = LVD.intro;
+    $('#chapTxt').textContent = story(LVD.intro);
     setChapArt(LVD.art);
     $('#postal').hidden = true;
     $('#chapBox').hidden = false;
@@ -242,12 +261,35 @@ function buildLevel(i, opts = {}) {
   updateHud();
 }
 
+// El rehén: atado al poste mirando al frente; suelto, festeja al costado de su punto
+function placeHostage(freed, anim) {
+  if (!hostage) return;
+  const p = wp(LV.hostage), h = hostage.m, ch = chOf(h);
+  hostage.post.position.set(p.x, p.y, p.z - 0.42);
+  const tied = new THREE.Vector3(p.x, p.y, p.z - 0.16), free = new THREE.Vector3(p.x + 0.55, p.y, p.z - 0.55);
+  tieUp(h, !freed);
+  if (h.userData.rope) h.userData.rope.visible = !freed;
+  ch.mode = freed ? 'cheer' : 'idle';
+  h.quaternion.setFromAxisAngle(Y, freed ? angleOf(0, 1) + 0.6 : 0);
+  if (!anim) { h.position.copy(freed ? free : tied); return Promise.resolve(); }
+  return tween(380, u => h.position.lerpVectors(tied, free, smooth(u)));
+}
+// Palanca del tablero de luces: arriba = luces prendidas, abajo = apagadas
+function setLever(dark, anim) {
+  const L = TDEC && TDEC.lever ? TDEC.lever() : null; if (!L) return;
+  const a = dark ? 0.75 : -0.6;
+  if (!anim) { L.rotation.x = a; return; }
+  const a0 = L.rotation.x; tween(260, u => { L.rotation.x = a0 + (a - a0) * u; });
+}
+
 // Coloca todo según el estado, sin animar (para deshacer y reiniciar)
 function snap() {
   graveCount = 0;
   player.position.copy(ppos(state, state.p));
   player.quaternion.setFromAxisAngle(Y, player.userData.face || 0);
   floatMeshes.forEach((m, i) => { m.position.copy(wp(floatPos(LV, state, i))); m.rotation.y = state.fl[i].rdir > 0 ? 0 : Math.PI; });
+  placeHostage(state.freed, false);
+  setLever(state.dark, false);
   chOf(player).mode = state.over === 'won' ? 'cheer' : 'idle';
   finaleMood();
   state.en.forEach((e, i) => {
@@ -269,7 +311,7 @@ function snap() {
     state.crates.forEach((k, i) => { ms[i].position.copy(wp(k)); crateMeshes.set(k, ms[i]); });
   }
   itemMeshes.forEach((m, k) => { m.visible = state.items.includes(k); m.scale.setScalar(1); m.position.copy(wp(k)); });
-  if (TDEC && TDEC.setLights) TDEC.setLights(state.moves, state.crates);
+  if (TDEC && TDEC.setLights) TDEC.setLights(state.moves, state.crates, state.dark);
   throwMode = false; updateStoneBtn();
   if (state.over === 'caught') {
     const a = state.by === 'train' ? wp(state.p).add(new THREE.Vector3(-(LV.trains[state.train].dir || 1), 0, 0))
@@ -291,7 +333,7 @@ function placeFinale() {
     c.position.copy(wp(LV.goal)); c.position.y = 0.32;
     board.add(c); finale.corona = c;
   }
-  if (!finale.zorro && CHARS.has('zorro')) {
+  if (!finale.zorro && F.zorro && CHARS.has('zorro')) {
     const z = CHARS.build('zorro'); z.scale.setScalar(FIG);
     z.position.copy(toW(F.zorro[0], F.zorro[1]));
     const [dx, dy] = DIRS[F.face || 'N']; z.quaternion.setFromAxisAngle(Y, angleOf(dx, dy));
@@ -332,7 +374,7 @@ function tieUp(m, on) {
 function placeTied(m, i) {
   const t = tiedSpot(i), ch = chOf(m);
   m.position.copy(t.pos);
-  if (ch.model) { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }
+  if (ch.model && ch.kind !== 'zorro') { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }   // el Zorro no tiene clip de atado: queda tirado
   else { m.quaternion.copy(lyingQuat()); ch.mode = 'down'; }
   tieUp(m, true);
 }
@@ -353,9 +395,17 @@ function badge(text, bg, fg, kind) {
     x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = bg; x.fill();
     x.lineWidth = 6; x.strokeStyle = '#d8b25e'; x.stroke();
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = (text.length > 1 && text !== '↔' ? '600 50px' : '700 62px') + ' "Barlow Condensed", Arial, sans-serif';
-    x.fillText(text, 64, 68);
-    if (kind === 'tren' || kind === 'apaga' || kind === 'prende') { x.font = '600 18px "Barlow Condensed", Arial'; x.fillText(kind.toUpperCase(), 64, 104); }
+    if (kind === 'luz') {   // palanca de luces: foquito prendido o apagado
+      const on = text === 'on';
+      x.beginPath(); x.arc(64, 54, 22, 0, Math.PI * 2); x.fillStyle = on ? '#ffd96b' : '#4a4460'; x.fill();
+      x.fillStyle = fg; x.fillRect(53, 74, 22, 8); x.fillRect(56, 84, 16, 6);
+      if (on) { x.strokeStyle = '#ffd96b'; x.lineWidth = 5; [[-1, -1], [1, -1], [-1.3, 0.2], [1.3, 0.2], [0, -1.4]].forEach(([dx, dy]) => { x.beginPath(); x.moveTo(64 + dx * 28, 54 + dy * 28); x.lineTo(64 + dx * 36, 54 + dy * 36); x.stroke(); }); }
+      x.font = '700 16px "Archivo", Arial'; x.fillText('LUCES', 64, 104);
+    } else {
+      x.font = (text.length > 1 && text !== '↔' ? '600 50px' : '700 62px') + ' "Archivo", Arial, sans-serif';
+      x.fillText(text, 64, 68);
+    }
+    if (kind === 'tren' || kind === 'apaga' || kind === 'prende') { x.font = '600 18px "Archivo", Arial'; x.fillText(kind.toUpperCase(), 64, 104); }
     const t = new THREE.CanvasTexture(cv);
     BADGES[key] = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
   }
@@ -378,7 +428,11 @@ function drawMarkers() {
       continue;
     }
     const f = facing(LV, e), a = wp(e.pos);
-    if (e.tower) { const tm = enemyMeshes[state.en.indexOf(e)]; tm && tm.userData.setBeam && tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP); }
+    if (e.tower) {
+      const tm = enemyMeshes[state.en.indexOf(e)];
+      if (tm && tm.userData.setBeam) tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP);
+      if (tm && tm.userData.setPower) tm.userData.setPower(!(e.power && state.dark));
+    }
     const nf = nextFacing(LV, e);
     if (nf && nf !== f) {
       const c = wp(nf);
@@ -419,6 +473,9 @@ function drawMarkers() {
     const [x, y] = P(l.beam[0]), p = wp(l.beam[0]);
     const sp = badge(String(n), on ? '#e5574a' : '#efe3c8', on ? '#fff' : '#2b2117', on ? 'apaga' : 'prende'); sp.position.set(p.x, 1.25, p.z); markers.add(sp);
   });
+  // palanca del tablero de luces y punto del rehén
+  if (LV.sw) { const p = wp(LV.sw), sp = badge(state.dark ? 'off' : 'on', '#1f1b33', '#f4eee2', 'luz'); sp.position.set(p.x, p.y + 1.2, p.z); markers.add(sp); flat(G.ring, M.floatRoute, p, 0.05).scale.setScalar(1.1); }
+  if (LV.hostage && !state.freed) flat(G.ring, M.floatRoute, wp(LV.hostage), 0.05).scale.setScalar(1.25);
   // carros: su recorrido en puntos dorados y una flecha hacia dónde va
   LV.floats.forEach((F, i) => {
     const st = state.fl[i], cur = F.route[st.ri];
@@ -560,6 +617,19 @@ async function playTurn(prev, r) {
     await Promise.all([walkTo(player, from, to, 560), tween(560, u => { cm && cm.position.lerpVectors(c0, c1, smooth(u)); })]);
     pc.mode = 'idle';
   } else if (!th && !stay) await walkTo(player, from, to);
+  const swv = ev.find(e => e.k === 'switch'), frv = ev.find(e => e.k === 'free');
+  if (swv) {   // la palanca: se apagan (o prenden) los reflectores y las candilejas
+    pc.mode = 'push'; setLever(swv.dark, true);
+    if (TDEC && TDEC.setLights) TDEC.setLights(prev.moves, prev.crates, swv.dark);
+    state.en.forEach((e, i) => { if (e.power && enemyMeshes[i].userData.setPower) enemyMeshes[i].userData.setPower(!swv.dark); });
+    toast(swv.dark ? 'Apagaste las luces del escenario.' : 'Las luces se prendieron otra vez.');
+    await new Promise(res => setTimeout(res, 260)); pc.mode = 'idle';
+  }
+  if (frv) {   // soltás al rehén
+    pc.mode = 'push'; await new Promise(res => setTimeout(res, 220));
+    await placeHostage(true, true); pc.mode = 'idle';
+    toast(`¡${otherName()} está libre!`);
+  }
   if (pick) {   // junta la piedra
     const m = itemMeshes.get(pick.at), p0 = m.position.clone();
     await tween(300, u => { m.position.y = p0.y + Math.sin(Math.PI * u) * 0.6 + u * 0.4; m.scale.setScalar(1 - u); });
@@ -595,7 +665,7 @@ async function playTurn(prev, r) {
     return turnTo(enemyMeshes[i], angleOf(dx, dz));
   }));
   if (TDEC) TDEC.setDoors(r.s.moves, true, tween);
-  if (TDEC && TDEC.setLights) TDEC.setLights(r.s.moves, r.s.crates);
+  if (TDEC && TDEC.setLights) TDEC.setLights(r.s.moves, r.s.crates, r.s.dark);
   const barks = ev.filter(e => e.k === 'bark');
   if (barks.length) { barks.forEach(b => { chOf(enemyMeshes[b.id]).mode = 'bark'; }); await tween(380, () => {}); barks.forEach(b => { chOf(enemyMeshes[b.id]).mode = 'idle'; }); }
   const lightHit = caught && caught.light !== undefined;
@@ -655,6 +725,8 @@ async function tryMove(to) {
   busy = false; updateStoneBtn(); updateStayBtn();
   drawMarkers();
   afterTurn();
+  if (!state.over && state.p === LV.goal && !goalOK(LV, state))
+    toast(LV.hostage && !state.freed ? `Primero hay que soltar a ${otherName()}.` : 'Falta sacar del medio al Zorro.');
 }
 
 function afterTurn() {
@@ -667,11 +739,11 @@ function afterTurn() {
     const grapes = perfect ? 3 : n <= min + 2 ? 2 : 1;
     $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<svg class="${k < grapes ? '' : 'off'}" viewBox="0 0 34 40"><use href="#uva"/></svg>`).join('');
     $('#winGrapes').setAttribute('aria-label', `${grapes} de 3 racimos`);
-    $('#winTitle').textContent = perfect ? '¡Cosecha perfecta!' : '¡Llegaste!';
-    $('#winChip').textContent = perfect ? 'Recorrido perfecto' : `Se puede en ${min}`;
+    $('#winTitle').textContent = perfect ? '¡Perfecto!' : '¡Pasaste!';
+    $('#winMoves').textContent = n; $('#winMin').textContent = min;
     $('#winTxt').textContent = perfect
-      ? `Lo hiciste en ${n} movidas, igual que el resolvedor.`
-      : `Lo hiciste en ${n} movidas. El camino más corto tiene ${min}.`;
+      ? 'Lo hiciste con las movidas justas: tres racimos.'
+      : `Hay un camino de ${min} movidas. Repetilo para llevarte los tres racimos.`;
     $('#winNext').textContent = idx < LEVELS.length - 1 ? 'Siguiente' : 'Ver niveles';
     $('#winBox').hidden = false;
   } else if (state.over === 'caught' && state.by === 'light') {
@@ -683,6 +755,11 @@ function afterTurn() {
     const who = chOf(player).name;
     $('#lostTitle').textContent = `El perro alcanzó a ${who}`;
     $('#lostTxt').textContent = 'Si pasás a dos casilleros o menos, el perro te sigue. Pero su cadena no da más que hasta el círculo: alejalo y rodealo, o distraelo con una piedra.';
+    $('#lostBox').hidden = false;
+  } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].zorro) {
+    const who = chOf(player).name;
+    $('#lostTitle').textContent = `El Zorro Funes atrapó a ${who}`;
+    $('#lostTxt').textContent = 'Al Zorro no se lo agarra de frente ni de costado: hay que llegarle justo por la espalda, desde el punto que queda detrás de él.';
     $('#lostBox').hidden = false;
   } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].tower) {
     const who = chOf(player).name;
@@ -740,10 +817,10 @@ function hint() {
 // ---------- Interfaz ----------
 function updateHud() {
   $('#moves').textContent = state.moves;
-  $('#minTxt').textContent = `mín. ${VERIFIED[idx].min}`;
+  $('#minTxt').textContent = `mínimo ${VERIFIED[idx].min}`;
   $('#bUndo').disabled = !hist.length;
 }
-function hideOverlays() { $('#winBox').hidden = true; $('#lostBox').hidden = true; $('#lvSheet').hidden = true; $('#chapBox').hidden = true; }
+function hideOverlays() { $('#postal').hidden = true; $('#winBox').hidden = true; $('#lostBox').hidden = true; $('#lvSheet').hidden = true; $('#chapBox').hidden = true; }
 function hideTip() { const t = $('#tip'); if (!t.hidden) { t.style.opacity = 0; setTimeout(() => { if (t.style.opacity === '0') { t.hidden = true; fitCamera(); } }, 300); } }
 function showTip() { const t = $('#tip'); t.hidden = false; t.style.opacity = 1; fitCamera(); }
 let toastTimer;
@@ -765,22 +842,43 @@ function showPostal() {
 }
 function hidePostal() { const pc = $('#postal'); pc.classList.remove('in'); pc.classList.add('out'); clearTimeout(postalTimer); postalTimer = setTimeout(() => { pc.hidden = true; }, 450); }
 
+// Racimos ganados en un nivel según tu mejor marca (0 si no lo pasaste)
+function grapesFor(i) {
+  const b = best[i], m = VERIFIED[i].min;
+  return !b ? 0 : b <= m ? 3 : b <= m + 2 ? 2 : 1;
+}
+// Menú de niveles: un bloque por capítulo, con la ilustración del lugar arriba y una ficha por nivel
 function openLevels() {
   if (busy) return;
   const ul = $('#lvList'); ul.innerHTML = '';
+  const groups = [];
   LEVELS.forEach((d, i) => {
-    const v = VERIFIED[i];
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    b.className = 'tt-row';
-    b.setAttribute('aria-current', i === idx ? 'true' : 'false');
-    b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${d.art ? `<img class="thumb" alt="" loading="lazy" src="${d.art}">` : ''}<span class="tx"><strong></strong><small></small></span></span><span class="num">${v.min || '–'}</span><span class="num best">${best[i] || '·'}</span>`;
-    b.querySelector('strong').textContent = d.name;
-    b.querySelector('small').textContent = d.place ? `${d.chapter.split(' · ')[0]} · ${d.place}` : (d.chapter || 'Entrenamiento');
-    b.onclick = () => buildLevel(i);
-    li.appendChild(b); ul.appendChild(li);
+    const key = d.chapter || 'Entrenamiento';
+    let g = groups.find(x => x.key === key);
+    if (!g) { g = { key, art: d.art, items: [] }; groups.push(g); }
+    g.items.push(i);
   });
+  for (const g of groups) {
+    const li = document.createElement('li'); li.className = 'chap-block';
+    const [n, name] = g.key.split(' · ');
+    const head = document.createElement('div'); head.className = 'chap-head';
+    if (g.art) head.style.backgroundImage = `url("${g.art}")`;
+    head.innerHTML = '<span><small></small></span>';
+    head.querySelector('span').append(name || n); head.querySelector('small').textContent = name ? n : '';
+    const tiles = document.createElement('div'); tiles.className = 'tiles';
+    for (const i of g.items) {
+      const b = document.createElement('button'); b.className = 'tile';
+      b.setAttribute('aria-current', i === idx ? 'true' : 'false');
+      const gr = grapesFor(i);
+      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<i class="${k < gr ? 'on' : ''}"></i>`).join('')}</span>`;
+      b.querySelector('.t').textContent = LEVELS[i].name;
+      b.onclick = () => buildLevel(i);
+      tiles.appendChild(b);
+    }
+    li.append(head, tiles); ul.appendChild(li);
+  }
   $('#lvSheet').hidden = false;
+  const cur = ul.querySelector('[aria-current="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
 }
 
 $('#bUndo').onclick = undo;
@@ -825,11 +923,11 @@ function showOutro() {
   const [cNum] = (LVD.chapter || '').split(' · ');
   $('#chapNum').textContent = 'Fin del ' + (cNum || 'capítulo').toLowerCase();
   $('#chapTitle').textContent = LVD.outroTitle || 'La corona sigue lejos';
-  const other = chOf(player).kind === 'clara' ? 'Pedro' : 'Clara';
-  $('#chapTxt').textContent = LVD.outro.replace(/\{otro\}/g, other);
+  $('#chapTxt').textContent = story(LVD.outro);
   setChapArt(LVD.art);
-  $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Continuará…';
-  $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'route';
+  $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Fin · volver a la portada';
+  $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'title';
+  if (idx === LEVELS.length - 1) $('#chapNum').textContent = 'Fin';
   $('#chapBox').hidden = false;
 }
 function setChapArt(src) {
@@ -842,10 +940,17 @@ $('#postal').onclick = hidePostal;
 $('#chapGo').onclick = () => {
   const nx = $('#chapBox').dataset.next; delete $('#chapBox').dataset.next;
   $('#chapBox').hidden = true; $('#chapGo').textContent = 'Empezar';
-  if (nx === 'route') openLevels(); else if (nx) buildLevel(+nx); else showPostal();
+  if (nx === 'route') openLevels(); else if (nx === 'title') openPicker(); else if (nx) buildLevel(+nx); else showPostal();
 };
 $('#bMap').onclick = () => setOverview(!overview);
 $('#lvChar').onclick = () => { $('#lvSheet').hidden = true; openPicker(); };
+// Portada: Jugar (o Seguir) cierra la portada y entra al nivel donde quedaste
+$('#pkPlay').onclick = () => {
+  if (!charKind) { setCharacter(pk && pk.hover || 'pedro'); }
+  $('#picker').hidden = true;
+  if ($('#chapBox').hidden && !state.moves) showPostal();
+};
+$('#pkLevels').onclick = () => { if (!charKind) setCharacter('pedro'); $('#picker').hidden = true; openLevels(); };
 
 // Toques sobre el tablero
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -897,12 +1002,19 @@ function setupPicker() {
   const key = new THREE.DirectionalLight(0xfff0d8, 0.9); key.position.set(-2, 5, 4); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3 });
   s.add(key);
-  const floor = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.3, 48), M.top);
-  floor.position.y = -0.15; floor.receiveShadow = true; s.add(floor);
+  const rim = new THREE.DirectionalLight(0xff7aa0, 0.7); rim.position.set(2.5, 2.5, -3); s.add(rim);
+  // piso invisible que solo recibe las sombras, y un charco de luz debajo de los dos
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.38 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128;
+  const gx = glowC.getContext('2d'), gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gg.addColorStop(0, 'rgba(255,190,150,.32)'); gg.addColorStop(1, 'rgba(255,190,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.scale.set(1.25, 0.8, 1); pool.position.y = 0.002; s.add(pool);
   const c = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   c.position.set(0, 1.25, 3.7); c.lookAt(0, 0.58, 0);
-  const pedro = CHARS.build('pedro'); pedro.position.x = -0.72; s.add(pedro);
-  const clara = CHARS.build('clara'); clara.position.x = 0.72; s.add(clara);
+  const pedro = CHARS.build('pedro'); pedro.position.x = -0.6; s.add(pedro);
+  const clara = CHARS.build('clara'); clara.position.x = 0.6; s.add(clara);
   pk = { r, s, c, figs: { pedro, clara } };
 }
 function renderPicker(t) {
@@ -910,8 +1022,10 @@ function renderPicker(t) {
   const W = pkCanvas.clientWidth, H = pkCanvas.clientHeight;
   if (!W || !H) return;
   if (pkCanvas.width !== Math.round(W * pk.r.getPixelRatio())) { pk.r.setSize(W, H, false); }
-  pk.c.aspect = W / H;
-  pk.c.fov = W / H < 1.1 ? 40 : 30;
+  // encuadre: los dos enteros, con los pies a 3/4 de la altura (abajo van los botones con los nombres)
+  const asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.05 / (k * asp), 2.0 / k), vh = k * d, cy = 0.27 * vh;
+  pk.c.aspect = asp; pk.c.fov = 30;
+  pk.c.position.set(0, cy + 0.55, d); pk.c.lookAt(0, cy, 0);
   pk.c.updateProjectionMatrix();
   for (const [k, f] of Object.entries(pk.figs)) {
     const sel = pk.hover === k;
@@ -923,8 +1037,15 @@ function renderPicker(t) {
 function openPicker() {
   if (!pk) setupPicker();
   pk.hover = charKind;
-  document.querySelectorAll('.pk').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === charKind ? 'true' : 'false'));
+  updatePicker();
   $('#picker').hidden = false;
+}
+function updatePicker() {
+  document.querySelectorAll('.pk').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === charKind ? 'true' : 'false'));
+  const started = idx > 0 || Object.keys(best).length > 0;
+  $('#pkPlayTxt').textContent = started ? 'Seguir' : 'Jugar';
+  $('#pkNote').textContent = !charKind ? 'Elegí con quién vas esta noche.'
+    : started ? `Seguís con ${chOf(player).name} en el nivel ${idx + 1}: ${LEVELS[idx].name}.` : `Vas con ${chOf(player).name}. Tocá el otro para cambiar.`;
 }
 function setCharacter(kind) {
   charKind = kind;
@@ -933,10 +1054,9 @@ function setCharacter(kind) {
   CHARS.release(player); board.remove(player);
   player = CHARS.build(kind); player.scale.setScalar(FIG); player.userData.face = face; board.add(player);
   snap();
-  $('#lvNum').textContent = levelLabel(idx);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
-  $('#picker').hidden = true;
-  if (!state.over) toast(`Esta noche vas con ${chOf(player).name}.`);
+  if (pk) pk.hover = kind;
+  updatePicker();
 }
 document.querySelectorAll('.pk').forEach(b => {
   b.addEventListener('click', () => setCharacter(b.dataset.k));
@@ -1166,7 +1286,7 @@ function start(data) {
     if (data.path.length) { $('#tip').hidden = true; snap(); afterTurn(); }
   }
   updateHud();
-  if (!charKind) openPicker();
+  openPicker();   // siempre se arranca por la portada
   requestAnimationFrame(frame);
 }
 // Cuando termina de cargar el Pedro animado, reemplaza al de bloques
@@ -1186,7 +1306,7 @@ CHARS.onModel = kind => {
   if ((kind === 'vigia' || kind === 'sereno') && board && !busy && state) {
     enemyMeshes = enemyMeshes.map((m, i) => {
       const e = state.en[i]; if (e.t === 'dog' || e.tower) return m;
-      const want = e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
+      const want = e.zorro ? 'zorro' : e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
       if (want !== kind) return m;
       const n = CHARS.build(kind); n.scale.copy(m.scale); n.position.copy(m.position); n.quaternion.copy(m.quaternion);
       n.userData.face = m.userData.face; chOf(n).mode = chOf(m).mode;
@@ -1211,5 +1331,6 @@ DECOR.loadProps('escenario_model.js');
 TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
 TREN.loadKit('via_model.js', null, 'KIT_VIA');
+TREN.loadKit('teatro_model.js', null, 'KIT_TEATRO');
 window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

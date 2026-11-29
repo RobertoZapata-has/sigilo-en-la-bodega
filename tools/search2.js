@@ -7,7 +7,7 @@ let rng = C.seed || 11; const R = () => { rng = (rng * 16807) % 2147483647; retu
 const pick = a => a[Math.floor(R() * a.length)];
 const base = L.parseLevel(Object.assign({ name: 'x' }, C.base));
 const floatNodes = new Set(base.floats.flatMap(f => f.route));
-const free = [...base.nodes.keys()].filter(k => k !== base.start && k !== base.goal && !base.cover.has(k) && !(C.avoid || []).includes(k) && !base.s0.crates.includes(k) && !base.s0.items.includes(k) && !floatNodes.has(k));
+const free = [...base.nodes.keys()].filter(k => k !== base.start && k !== base.goal && k !== base.sw && k !== base.hostage && !base.cover.has(k) && !(C.avoid || []).includes(k) && !base.s0.crates.includes(k) && !base.s0.items.includes(k) && !floatNodes.has(k));
 const D = ['N', 'S', 'E', 'W'];
 const TURNS = [['E', 'S', 'W', 'N'], ['N', 'E', 'S', 'W'], ['E', 'W'], ['N', 'S'], ['W', 'N', 'E', 'S'], ['S', 'N']];
 function deadly(lv) {
@@ -22,7 +22,8 @@ function make(tpl, used) {
     const key = k.join(',');
     if (used.has(key)) continue;
     if (tpl.t === 'turn') { const tu = tpl.turn || pick(TURNS); return { t: 'sentry', at: k, turn: tu, ti: tpl.ti !== undefined ? tpl.ti : Math.floor(R() * tu.length) }; }
-    if (tpl.t === 'tower') { const tu = tpl.turn || pick([['E', 'S', 'W', 'N'], ['N', 'E', 'S', 'W'], ['W', 'N', 'E', 'S'], ['S', 'W', 'N', 'E'], ['E', 'W'], ['N', 'S']]); return { t: 'sentry', at: k, turn: tu, ti: Math.floor(R() * tu.length), range: tpl.range || 3, tower: true }; }
+    if (tpl.t === 'tower') { const tu = tpl.turn || pick([['E', 'S', 'W', 'N'], ['N', 'E', 'S', 'W'], ['W', 'N', 'E', 'S'], ['S', 'W', 'N', 'E'], ['E', 'W'], ['N', 'S']]); return Object.assign({ t: 'sentry', at: k, turn: tu, ti: Math.floor(R() * tu.length), range: tpl.range || 3, tower: true }, tpl.power ? { power: true } : {}); }
+    if (tpl.t === 'zorro') { const o = tpl.opts[Math.floor(R() * tpl.opts.length)]; return Object.assign({ t: 'patrol', zorro: true }, o, { start: Math.floor(R() * o.route.length) }); }
     if (tpl.t === 'range') return { t: 'sentry', at: k, face: tpl.face || pick(D), range: tpl.range || 3 };
     if (tpl.t === 'patrol') { const o = tpl.opts[Math.floor(R() * tpl.opts.length)]; return Object.assign({ t: 'patrol' }, o, { start: Math.floor(R() * o.route.length) }); }
     if (tpl.t === 'dog') return { t: 'dog', at: k, leash: tpl.leash !== undefined ? tpl.leash : 1 + Math.floor(R() * 2), smell: tpl.smell || 2 };
@@ -40,6 +41,8 @@ for (let it = 0; it < (C.iters || 20000); it++) {
   const d = Object.assign({ name: 'c' }, C.base, { enemies: en });
   let lv; try { lv = L.parseLevel(d); } catch (e) { continue; }
   if (lv.s0.en.some(e => e.t === 'sentry' && !e.turn && L.sight(lv, e, 0, lv.s0).length === 0)) continue;
+  if (new Set(lv.s0.en.map(e => e.pos)).size < lv.s0.en.length) continue;   // dos guardias en el mismo punto
+  if (lv.s0.en.some(e => e.pos === lv.sw || e.pos === lv.hostage)) continue;
   if (lv.s0.en.some(e => e.pos && L.sight(lv, e, 0, lv.s0).includes(lv.start))) continue;
   const r = L.solve(lv, lv.s0, 300000); if (!r || !r.path) continue;
   if (r.path.length < C.len[0] || r.path.length > C.len[1]) continue;

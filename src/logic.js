@@ -36,7 +36,7 @@ function parseLevel(L) {
     if (e.t === 'sentry') {
       // con "turn", el vigía gira cada turno siguiendo esa lista de direcciones (guarda que gira)
       // con "tower", es un reflector en una torre: no se lo puede sacar y no se puede pasar por su punto
-      const tw = e.tower ? { tower: true } : {};
+      const tw = Object.assign(e.tower ? { tower: true } : {}, e.power ? { power: true } : {}, e.zorro ? { zorro: true } : {});
       if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true, ...tw }; }
       return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true, ...tw };
     }
@@ -47,7 +47,7 @@ function parseLevel(L) {
     const ri = e.start || 0;
     let rdir = e.dir || 1;
     if (!e.loop && (ri + rdir < 0 || ri + rdir >= route.length)) rdir = -rdir;
-    return { id, t: 'patrol', route, loop: !!e.loop, ri, rdir, pos: route[ri], range: e.range || 1, alive: true };
+    return { id, t: 'patrol', route, loop: !!e.loop, ri, rdir, pos: route[ri], range: e.range || 1, alive: true, ...(e.zorro ? { zorro: true } : {}) };
   });
   // Trenes que pasan cada tantos turnos por una fila de puntos (las vías)
   const trains = (L.trains || []).map(t => {
@@ -65,7 +65,7 @@ function parseLevel(L) {
   const lights = (L.lights || []).map(l => {
     const beam = []; let [x, y] = l.from; const [dx, dy] = DIRS[l.dir];
     for (let i = 0; i < (l.len || 3); i++) { if (!nodes.has(K(x, y))) break; beam.push(K(x, y)); x += dx; y += dy; }
-    return { beam, dir: l.dir, every: l.every || 0, on: l.on || 1, phase: l.phase || 0, truck: l.truck };
+    return { beam, dir: l.dir, every: l.every || 0, on: l.on || 1, phase: l.phase || 0, truck: l.truck, power: !!l.power };
   });
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const period = [...trains.map(t => t.every), ...doors.map(d => d.every), ...lights.filter(l => l.every).map(l => l.every)].reduce((a, b) => a * b / gcd(a, b), 1);
@@ -80,10 +80,14 @@ function parseLevel(L) {
     if (!f.loop && (ri + rdir < 0 || ri + rdir >= floats[i].route.length)) rdir = -rdir;
     return { ri, rdir };
   });
-  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3 };
+  // Capítulo 5: alturas (graderías), tablero de luces, rehén y el Zorro
+  const heights = L.heights || {};
+  const sw = L.switch ? K(...L.switch) : null;
+  const hostage = L.hostage ? K(...L.hostage) : null;
+  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3, heights, sw, hostage, boss: en.some(e => e.zorro) };
   const crates = (L.crates || []).map(c => K(...c)).sort();
   const items = (L.stones || []).map(c => K(...c)).sort();
-  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl };
+  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl, dark: false, freed: false };
   return lv;
 }
 
@@ -101,7 +105,7 @@ function floatPos(lv, s, i) { return lv.floats[i].route[s.fl[i].ri]; }
 function onFloat(lv, s, p = s.p) { return (lv.floats || []).some((f, i) => floatPos(lv, s, i) === p); }
 function lightOn(l, t) { return !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on; }
 function litNodes(lv, l, t, s) {
-  if (!lightOn(l, t)) return [];
+  if (!lightOn(l, t) || (l.power && s && s.dark)) return [];
   const out = [];
   for (const k of l.beam) { if ((s && s.crates && s.crates.includes(k)) || lv.cover.has(k)) break; out.push(k); }
   return out;
@@ -180,17 +184,28 @@ function sight(lv, e, t, s) {
     }
     return out;
   }
+  if (e.power && s && s.dark) return [];   // reflector sin luz: el tablero de luces está apagado
   const out = []; const [dx, dy] = DIRS[e.face];
+  const h0 = heightOf(lv, e.pos);
   let cur = e.pos;
   for (let i = 0; i < (e.range || 1); i++) {
     const [x, y] = P(cur), n = K(x + dx, y + dy);
     if (!lv.adj.get(cur).has(n)) break;
+    if (heightOf(lv, n) !== h0) break;   // desde otra altura (otra fila de la gradería) no te ve
     if (t !== undefined && !canPass(lv, cur, n, t)) break;
     if (lv.cover && lv.cover.has(n)) break;
     if (s && s.crates && s.crates.includes(n)) break;
     out.push(n); cur = n;
   }
   return out;
+}
+function heightOf(lv, k) { return (lv.heights && lv.heights[k]) || 0; }
+// ¿Se puede ganar al llegar a la salida? Con rehén, hay que haberlo soltado; con el Zorro, hay que haberlo sacado del medio
+function goalOK(lv, s) { return (!lv.hostage || s.freed) && (!lv.boss || !s.en.some(e => e.zorro && e.alive)); }
+// Punto que queda detrás de un guardia (al Zorro solo se lo agarra desde ahí)
+function behindOf(lv, e) {
+  const [x, y] = P(e.pos), [dx, dy] = faceVec(lv, e);
+  return K(x - dx, y - dy);
 }
 function faceVec(lv, e) {
   if (e.t === 'sentry' || e.t === 'dog') return DIRS[e.face];
@@ -215,7 +230,7 @@ function step(lv, s, to) {
   if (to === 'W') { if (!lv.floats.length || !onFloat(lv, s)) return null; stay = true; to = s.p; }
   else if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
   else if (!canPass(lv, s.p, to, s.moves)) return null;
-  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })) };
+  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })), dark: !!s.dark, freed: !!s.freed };
   const ev = [];
   if (throwAt) {
     ns.stones--; ev.push({ k: 'throw', from: s.p, at: throwAt });
@@ -240,6 +255,8 @@ function step(lv, s, to) {
       ev.push({ k: 'push', from: to, to: nx });
     }
     if (ns.items.includes(to)) { ns.items = ns.items.filter(k => k !== to); ns.stones++; ev.push({ k: 'pick', at: to }); }
+    if (to === lv.sw) { ns.dark = !s.dark; ev.push({ k: 'switch', dark: ns.dark }); }        // palanca del tablero de luces
+    if (to === lv.hostage && !s.freed) { ns.freed = true; ev.push({ k: 'free', at: to }); }  // soltás al rehén
   }
   const hit = !throwAt && !stay && ns.en.find(e => e.alive && e.pos === to);
   if (hit && hit.tower) return null;   // la torre del reflector no se puede pisar
@@ -247,13 +264,17 @@ function step(lv, s, to) {
     ns.p = s.p; ev[0].blocked = true; ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
   }
   if (hit) {
+    if (hit.zorro && behindOf(lv, hit) !== s.p) {   // al Zorro solo se lo agarra por la espalda: de costado también te ve
+      ns.p = s.p; ns.front = facing(lv, hit) === s.p; ns.side = !ns.front; ev[0].blocked = true;
+      ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
+    }
     if (facing(lv, hit) === s.p) { // entraste de frente
       ns.p = s.p; ns.front = true; ev[0].blocked = true;
       ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
     }
     hit.alive = false; ev.push({ k: 'takedown', id: hit.id, from: s.p });
   }
-  if (to === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  if (to === lv.goal && goalOK(lv, ns)) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
   // los carros avanzan (y te llevan si vas arriba)
   for (let i = 0; i < lv.floats.length; i++) {
     const F = lv.floats[i], st = ns.fl[i], from = F.route[st.ri];
@@ -269,7 +290,7 @@ function step(lv, s, to) {
     ev.push({ k: 'float', i, from, to: nxt, carried });
     if (carried) ns.p = nxt;
   }
-  if (lv.floats.length && ns.p === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  if (lv.floats.length && ns.p === lv.goal && goalOK(lv, ns)) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
   const hidden = lv.floats.length > 0 && onFloat(lv, ns);
   for (const e of ns.en) {
     if (!e.alive) continue;
@@ -319,7 +340,7 @@ function step(lv, s, to) {
 }
 
 let PERIOD = 1;
-const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
+const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + (s.dark ? 1 : 0) + (s.freed ? 1 : 0) + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
 
 // Resolvedor: búsqueda en anchura sobre todos los estados posibles.
 // Devuelve la secuencia más corta de casillas o null si no hay salida.
@@ -351,4 +372,4 @@ function solve(lv, s0, limit = 200000) {
   return { path: null, explored: seen.size };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, K, P, DIRS };
+if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, heightOf, goalOK, behindOf, K, P, DIRS };

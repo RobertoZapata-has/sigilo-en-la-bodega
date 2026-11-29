@@ -16,7 +16,10 @@ const CHARS = (() => {
       name: 'Vigía', skin: 0xc99a7a, torso: 0x2c2a30, poncho: 0x7a2338, pants: 0x2c2a30, shoes: 0x1d1a1a,
       hat: 0x3a3340, brow: 0x221a17, stache: 0x221a17,
     },
-    zorro: { name: 'Zorro Funes' },
+    zorro: {
+      name: 'Zorro Funes', skin: 0xd9a582, torso: 0x5a1426, sleeve: 0x5a1426, forearm: 0x5a1426, pants: 0x1d1b22,
+      shoes: 0x141216, hat: 0x16141a, brow: 0x2a1d18, stache: 0x2a1d18,
+    },
     corona: { name: 'Corona' },
     sereno: {
       name: 'Sereno', skin: 0xd6a685, torso: 0x6e2236, sleeve: 0x6e2236, forearm: 0x6e2236, pants: 0x2a2830,

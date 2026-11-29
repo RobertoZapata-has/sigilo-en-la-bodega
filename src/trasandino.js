@@ -376,6 +376,8 @@ const TREN = (() => {
     if (LVD.theme === 'playa') buildPlaya(scene, board, toW, LV, LVD, box, add, api);
     // ===== CAPÍTULO 4: LA VÍA BLANCA =====
     if (LVD.theme === 'via') buildVia(scene, board, toW, LV, LVD, box, add, api);
+    // ===== CAPÍTULO 5: EL TEATRO GRIEGO =====
+    if (LVD.theme === 'teatro') buildTeatro(scene, board, toW, LV, LVD, box, add, api);
 
     // los trenes de paso: se arman una vez y se esconden hasta que pasan
     api.trains.forEach((tr, i) => {
@@ -388,7 +390,8 @@ const TREN = (() => {
     return {
       update(t) { tNow = t; api.tick.forEach(f => f(t)); api.trains.forEach(tr => { if (tr.set.visible) tr.set.userData.parts[0].userData.smoke(t, 2.5); }); },
       // faros: prende o apaga cada haz y lo corta donde hay un cajón
-      setLights(t, crates) { (api.beams || []).forEach(b => b.set(t, crates)); },
+      setLights(t, crates, dark) { (api.beams || []).forEach(b => b.set(t, crates, dark)); },
+      lever() { return api.lever ? api.lever() : null; },
       // el tren cruza de punta a punta (dir 1: de izquierda a derecha)
       passTrain(i, tween) {
         const tr = api.trains[i]; if (!tr) return Promise.resolve();
@@ -449,8 +452,9 @@ const TREN = (() => {
     const src = toW(first[0] - dx * 0.95, first[1] - dy * 0.95);
     const spot = new THREE.SpotLight(0xffe6a8, 1.6, 9, 0.38, 0.6, 1.2); spot.position.set(src.x, 0.9, src.z); board.add(spot, spot.target);
     return {
-      set(t, crates) {
-        const on = !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on;
+      set(t, crates, dark) {
+        const on = (!l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on) && !(l.power && dark);
+        if (this.lens) this.lens.visible = on;
         let n = 0; for (const k of l.beam) { if ((crates || []).includes(k) || LV.cover.has(k)) break; n++; }
         g.visible = on && n > 0; spot.visible = on;
         if (!on || !n) return;
@@ -599,6 +603,7 @@ const TREN = (() => {
       floor.scale.set(1, L, 1); floor.position.z = 0.35 + L / 2;
       spot.target.position.copy(far);
     };
+    g.userData.setPower = on => { cone.visible = floor.visible = spot.visible = on; bright.material.color.set(on ? 0xf4f8ff : 0x30343c); };
     g.userData.setBeam(3, 2);
     return g;
   }
@@ -698,5 +703,153 @@ const TREN = (() => {
     [[bx0 + 2, 1], [(bx0 + bx1) / 2, 1.5], [bx1 - 2, 1]].forEach(([gx, gy]) => { const p = W(gx, gy), l = new THREE.PointLight(0xff9d6a, 0.55, 9, 2); l.position.set(p.x, 3.2, p.z); board.add(l); });
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, FLOAT_Y };
+  // ---------- piezas del capítulo 5: el Teatro Griego ----------
+  let TEX_TABLAS = null, TEX_PIEDRA = null;
+  function tablasTex() {   // tablas del escenario
+    if (TEX_TABLAS) return TEX_TABLAS;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 8; i++) {
+      const v = 120 + R() * 30; x.fillStyle = `rgb(${v + 22},${v - 8},${v - 40})`; x.fillRect(0, i * 32, 256, 32);
+      x.fillStyle = 'rgba(40,20,10,.55)'; x.fillRect(0, i * 32, 256, 2);
+      const cut = R() * 256; x.fillRect(cut, i * 32, 2, 32);
+      x.strokeStyle = 'rgba(60,30,15,.18)'; for (let k = 0; k < 4; k++) { x.beginPath(); const y = i * 32 + 6 + k * 6; x.moveTo(0, y); x.bezierCurveTo(80, y + R() * 4, 170, y - R() * 4, 256, y); x.stroke(); }
+    }
+    TEX_TABLAS = new THREE.CanvasTexture(cv); TEX_TABLAS.wrapS = TEX_TABLAS.wrapT = THREE.RepeatWrapping; TEX_TABLAS.anisotropy = 4; return TEX_TABLAS;
+  }
+  function piedraTex() {   // sillares de piedra de las graderías
+    if (TEX_PIEDRA) return TEX_PIEDRA;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#8f8473'; x.fillRect(0, 0, 128, 128);
+    let sd = 9; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+      const v = 175 + R() * 22, off = r % 2 ? 32 : 0;
+      x.fillStyle = `rgb(${v},${v - 8},${v - 22})`; x.fillRect(c * 64 + off + 2, r * 32 + 2, 60, 28);
+    }
+    TEX_PIEDRA = new THREE.CanvasTexture(cv); TEX_PIEDRA.wrapS = TEX_PIEDRA.wrapT = THREE.RepeatWrapping; return TEX_PIEDRA;
+  }
+  function texMat(t, rx, ry, extra) { const tt = t.clone(); tt.needsUpdate = true; tt.repeat.set(rx, ry); return mat(0xffffff, Object.assign({ map: tt, roughness: 0.92 }, extra || {})); }
+  // Rehén: el poste con la soga (el personaje lo pone game.js)
+  function hostagePost() { return piece('poste', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8), mat(0x7a5636)); m.position.y = 0.75; return shadow(m); }); }
+
+  function buildTeatro(scene, board, toW, LV, LVD, box, add, api) {
+    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
+    const H = LVD.heights || {}, hOf = k => H[k] || 0;
+    let sd = (LVD.name.length * 131) % 2147483647 || 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const xs = [...LV.nodes.keys()].map(k => +k.split(',')[0]), ys = [...LV.nodes.keys()].map(k => +k.split(',')[1]);
+    const nx0 = Math.min(...xs), nx1 = Math.max(...xs), ny0 = Math.min(...ys), ny1 = Math.max(...ys);
+    const stage = ['luces', 'bastidores', 'rehen', 'zorro'].includes(scene);
+    // piso: tablas en el escenario; en el Parque, ripio con canteros
+    const a0 = W(bx0, by0), a1 = W(bx1, by1);
+    if (stage) {
+      const f0 = W(nx0 - 0.7, ny0 - 0.7), f1 = W(nx1 + 0.7, ny1 + 0.7);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(f1.x - f0.x, f1.z - f0.z), texMat(tablasTex(), (f1.x - f0.x) / 3, (f1.z - f0.z) / 3, scene === 'bastidores' ? { color: 0x9a8a7a } : {}));
+      fl.rotation.x = -Math.PI / 2; fl.position.set((f0.x + f1.x) / 2, 0.006, (f0.z + f1.z) / 2); fl.receiveShadow = true; board.add(fl);
+      // borde del escenario adelante, con candilejas encendidas
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(f1.x - f0.x, 0.14, 0.18), mat(0x4a2a1c)); edge.position.set((f0.x + f1.x) / 2, 0.07, f1.z); edge.castShadow = true; board.add(edge);
+      for (let x = f0.x + 0.6; x < f1.x - 0.3; x += 1.1) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.6 })); b.position.set(x, 0.16, f1.z); board.add(b); }
+    } else {
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(a1.x - a0.x - 0.12, a1.z - a0.z - 0.12), texMat(veredaTex(), (a1.x - a0.x) / 1.6, (a1.z - a0.z) / 1.6, { color: 0xb9ad98 }));
+      g.rotation.x = -Math.PI / 2; g.position.set((a0.x + a1.x) / 2, 0.005, (a0.z + a1.z) / 2); g.receiveShadow = true; board.add(g);
+    }
+    // graderías: cada fila con altura es un escalón de piedra; las escaleras unen filas
+    const stoneTop = texMat(piedraTex(), 3, 1), stoneFront = texMat(piedraTex(), 3, 0.5, { color: 0xd9cdb8 });
+    const rowsH = {}; for (const k of LV.nodes.keys()) { const [x, y] = k.split(',').map(Number); if (hOf(k) > 0) rowsH[y] = hOf(k); }
+    const tier = (y0, y1, h, xa = nx0 - 0.62, xb = nx1 + 0.62) => {
+      const p0 = W(xa, y0), p1 = W(xb, y1), w = p1.x - p0.x, d = p1.z - p0.z;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [stoneFront, stoneFront, stoneTop, stoneTop, stoneFront, stoneFront]);
+      b.position.set((p0.x + p1.x) / 2, h / 2, (p0.z + p1.z) / 2); b.castShadow = b.receiveShadow = true; board.add(b);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.06, 0.12), mat(0xe6dccb, { roughness: 0.8 })); lip.position.set(b.position.x, h + 0.01, p1.z - 0.04); board.add(lip);
+      return b;
+    };
+    for (const y in rowsH) tier(+y - 0.5, +y + 0.5, rowsH[y]);
+    if (scene === 'graderias') {   // filas de adorno que siguen subiendo hacia el fondo
+      const top = rowsH[ny0] || 0;
+      tier(by0 + 0.15, ny0 - 0.5, top + 0.9, bx0 + 0.2, bx1 - 0.2); tier(ny0 - 1.2, ny0 - 0.5, top + 0.45, bx0 + 0.2, bx1 - 0.2);
+    }
+    const stepM = mat(0xd8ccb6, { roughness: 0.85 });
+    const done = new Set();
+    for (const [a, ns] of LV.adj) for (const b of ns) {
+      const id = a < b ? a + '|' + b : b + '|' + a; if (done.has(id)) continue; done.add(id);
+      const ha = hOf(a), hb = hOf(b); if (ha === hb) continue;
+      const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number);
+      const hi = ha > hb ? [ax, ay, ha] : [bx, by, hb], lo = ha > hb ? [bx, by, hb] : [ax, ay, ha];
+      const dir = Math.sign(lo[1] - hi[1]) || 0, dirx = Math.sign(lo[0] - hi[0]) || 0;
+      const start = W(hi[0] + dirx * 0.5, hi[1] + dir * 0.5), end = W(lo[0] - dirx * 0.22, lo[1] - dir * 0.22);
+      const n = Math.max(3, Math.round((hi[2] - lo[2]) / 0.15));
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n, hgt = hi[2] - (hi[2] - lo[2]) * (i + 1) / n + 0.0001;
+        const p = start.clone().lerp(end, u), len = start.distanceTo(end) / n;
+        const st = new THREE.Mesh(new THREE.BoxGeometry(dirx ? len + 0.02 : 0.7, Math.max(0.04, hgt + (hi[2] - lo[2]) / n), dirx ? 0.7 : len + 0.02), stepM);
+        st.position.set(p.x, (Math.max(0.04, hgt + (hi[2] - lo[2]) / n)) / 2, p.z); st.castShadow = st.receiveShadow = true; board.add(st);
+      }
+    }
+    // piezas que se repiten
+    const pino = (gx, gy, h) => add(piece('pino', { h: h || 2.6 + R() * 0.8 }, () => P.bush(1.1)), gx, gy, R() * 6);
+    const farola = (gx, gy, ry) => { add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, gy, ry || 0); const p = W(gx, gy), l = new THREE.PointLight(0xffc27a, 0.7, 6, 2); l.position.set(p.x, 2.3, p.z); board.add(l); };
+    const columna = (gx, gy, s, y0) => { const c = add(piece('columna', { s: s || 0.8 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 2.4, 14), mat(0xc9bba3)); m.position.y = 1.2; return shadow(m); }), gx, gy); if (y0) c.position.y = y0; return c; };
+    const backdrop = (s) => { const e = add(piece('escenario', { s: s || 1.1 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(7, 4, 0.5), mat(0x8c1d34)); m.position.y = 2; return shadow(m); }), (nx0 + nx1) / 2, by0 + 0.45); return e; };
+    // tablero de luces junto al punto de la palanca, con la palanca que se mueve
+    if (LV.sw) {
+      const [sx, sy] = LV.sw.split(',').map(Number);
+      const ox = sx <= nx0 ? -0.62 : sx >= nx1 ? 0.62 : 0, oy = ox ? -0.55 : -0.62;
+      const t = add(piece('tablero', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.3), mat(0x5b6b62)); m.position.y = 0.5; return shadow(m); }), sx + ox, sy + oy, ox < 0 ? Math.PI / 2 : ox > 0 ? -Math.PI / 2 : 0);
+      t.position.y = hOf(LV.sw);
+      api.lever = () => { let L = null; t.traverse(o => { if (!L && o.name && o.name.indexOf('palanca') >= 0) L = o; }); return L; };
+      const pl = new THREE.PointLight(0x9fe0a0, 0.5, 3, 2); const pp = W(sx + ox, sy + oy); pl.position.set(pp.x, 1.3, pp.z); board.add(pl);
+    }
+    // candilejas: la caja de luz de donde sale cada haz
+    api.beams = (LVD.lights || []).map((l, i) => {
+      const L = LV.lights[i], [x, y] = l.from, [dx, dy] = { E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] }[l.dir];
+      const p = W(x - dx * 0.95, y - dy * 0.95), bx = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.6), mat(0x2b2b30, { metalness: 0.5 }));
+      bx.position.set(p.x, 0.45, p.z); bx.castShadow = true; board.add(bx);
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.3, 6), mat(0x2b2b30)); legs.position.set(p.x, 0.12, p.z); board.add(legs);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.17, 16), new THREE.MeshBasicMaterial({ color: 0xffe9a8 })); lens.position.set(p.x + dx * 0.26, 0.46, p.z + dy * 0.31); lens.rotation.y = dx ? Math.PI / 2 * dx : (dy > 0 ? 0 : Math.PI); board.add(lens);
+      const b = beam(board, toW, LV, L, i); b.lens = lens; return b;
+    });
+    if (scene === 'portones') {
+      add(piece('porton', { s: 0.9 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 0.4), mat(0x23252b)); m.position.y = 1.3; return shadow(m); }), 3, by0 + 0.5);
+      const bar = mat(0x23252b, { metalness: 0.5, roughness: 0.5 });
+      [[bx0 + 0.2, 1.7], [4.0, bx1 - 0.2]].forEach(([g0, g1]) => {   // reja a los costados del portón
+        const p0 = W(g0, by0 + 0.5), p1 = W(g1, by0 + 0.5);
+        for (let x = p0.x; x <= p1.x; x += 0.24) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 5), bar); r.position.set(x, 0.75, p0.z); board.add(r); }
+        [0.3, 1.35].forEach(y => { const t = new THREE.Mesh(new THREE.BoxGeometry(p1.x - p0.x, 0.04, 0.04), bar); t.position.set((p0.x + p1.x) / 2, y, p0.z); board.add(t); });
+      });
+      pino(bx0 + 0.5, by0 + 1.1); pino(bx1 - 0.5, by0 + 1.2); pino(bx1 - 0.5, 1.6); pino(bx0 + 0.45, 2.3, 2.4);
+      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 - 0.6, by1 - 0.5);
+      add(piece('cerro_gloria', { s: 0.5 }, null), bx1 - 1.7, by0 + 0.9);
+    }
+    if (scene === 'graderias') {
+      const top = (rowsH[ny0] || 0) + 0.9;
+      columna(bx0 + 0.45, by0 + 0.5, 0.9, top); columna(bx1 - 0.45, by0 + 0.5, 0.9, top); columna((nx0 + nx1) / 2, by0 + 0.4, 0.75, top);
+      pino(bx0 + 0.4, by1 - 0.5, 2.3); pino(bx1 - 0.4, by1 - 0.4, 2.6);
+      farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3);
+      for (let i = 0; i < 6; i++) add(piece('pino', { h: 2.2 + R() }, null), bx0 + 0.6 + i * (bx1 - bx0 - 1.2) / 5, by0 + 0.2).position.y = top;
+    }
+    if (scene === 'luces' || scene === 'rehen' || scene === 'zorro') {
+      backdrop(scene === 'zorro' ? 1.0 : 1.1);
+      columna(bx0 + 0.4, by0 + 0.7, 0.85); columna(bx1 - 0.4, by0 + 0.7, 0.85);
+    }
+    if (scene === 'luces') { pino(bx0 + 0.4, by1 - 0.5, 2.2); farola(bx1 - 0.5, by1 - 0.4); }
+    if (scene === 'bastidores') {
+      // telones colgados vistos desde atrás, bolsas de arena, cajones y percheros
+      const tel = mat(0x7a1a2e, { roughness: 0.85 });
+      [[nx0 + 1.5, by0 + 0.4], [nx1 - 1.5, by0 + 0.4]].forEach(([gx, gy]) => { const p = W(gx, gy); for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.2, 0.12), tel); c.position.set(p.x - 1.4 + i * 0.34, 1.6, p.z + Math.sin(i * 1.7) * 0.08); c.castShadow = true; board.add(c); } });
+      const rope = mat(0xc8a46a); for (let i = 0; i < 3; i++) { const p = W(bx0 + 0.4, 0.5 + i * 1.2); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3, 5), rope); r.position.set(p.x, 1.5, p.z); board.add(r); const bag = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), mat(0x8c7a5a)); bag.scale.y = 1.3; bag.position.set(p.x, 0.5 + i * 0.3, p.z); board.add(bag); }
+      add(piece('pila', { s: 0.9 }, () => P.crate(0.9)), bx1 - 0.5, by1 - 0.5); add(piece('pila', { s: 0.8 }, () => P.crate(0.8)), bx0 + 0.5, by1 - 0.4, 0.4);
+      add(piece('tambor_rojo', { s: 0.75 }, () => P.barrel()), bx1 - 0.45, 1.5);
+      const lb = new THREE.PointLight(0xffd9a0, 0.8, 7, 2); const pb = W(3, 1); lb.position.set(pb.x, 3, pb.z); board.add(lb);
+    }
+    if (scene === 'rehen') { pino(bx1 - 0.4, by1 - 0.5, 2.3); farola(bx0 + 0.5, by1 - 0.4); }
+    if (scene === 'zorro') {
+      add(piece('camioneta', { s: 0.82 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.0), mat(0x6e1a2c)); m.position.y = 0.5; return shadow(m); }), nx1 + 1.25, ny1 - 0.05, -Math.PI / 2);
+      add(piece('cerro_gloria', { s: 0.42 }, null), bx1 - 1.5, by0 + 1.0);
+      columna(3, 2, 0.7);   // en el hueco del medio, una columna caída de la escenografía
+      pino(bx0 + 0.4, by1 - 0.5, 2.3); farola(bx1 - 0.5, 1.2);
+    }
+    // luz de escena: azul de luna y un frente cálido
+    const fill = new THREE.PointLight(stage ? 0xffb07a : 0xbfd0ff, 0.6, 14, 2); const pc = W((nx0 + nx1) / 2, ny1 + 1); fill.position.set(pc.x, 3.5, pc.z); board.add(fill);
+  }
+
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, FLOAT_Y };
 })();
