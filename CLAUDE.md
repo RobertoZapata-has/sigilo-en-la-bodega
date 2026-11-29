@@ -16,7 +16,7 @@ La banda (todos en bordó):
 - **Sereno**: saco bordó largo, gorra y farol de kerosene encendido; hace una ronda fija.
 - **Zorro Funes**: el jefe (todavía no está en el juego).
 
-Capítulos: 1 La finca (hecho), 2 El Trasandino (hecho), 3 La playa de camiones (hecho), 4 La Vía Blanca, 5 El Teatro Griego.
+Capítulos: 1 La finca (hecho), 2 El Trasandino (hecho), 3 La playa de camiones (hecho), 4 La Vía Blanca (hecho), 5 El Teatro Griego.
 
 ## Reglas del juego (src/logic.js)
 
@@ -131,6 +131,20 @@ Se hizo en paralelo a lo de arriba y se fusionó a mano el 1/11 (fusión de tres
 - Kit de Blender `assets/modelos/playa/` (+ `playa_kit.blend`) empaquetado en `docs/playa_model.js` como `window.KIT_PLAYA`: camión (la pintura `sk_camion_pintura` se recolorea en el juego), cajón (el que se empuja), pila de cajones, báscula, galpón de la cooperativa, poste de luz, tambores, cucha, alambrado, tranquera, surtidor y el perro con patas, cabeza y cola sueltas (`CHARS.build('perro')` lo anima por código).
 - Ilustraciones: báscula y cajones son de Canva (álbum, páginas 19 y 20). Se terminaron los créditos de Canva: perros, piedra, faros y galpón por ahora son capturas del propio juego con filtro de pintura; reemplazarlas cuando haya créditos.
 - `tools/casos/c13..c18.js` y `tools/play.js`-style: `search2.js` ahora conoce perros, cajones, piedras y faros.
+
+## Capítulo 4: La Vía Blanca y perro nuevo (29/11/2026)
+
+- Niveles 19 a 24 (`theme: 'via'`, `sky: 'fiesta'`, escenas `sanmartin`, `reflectores`, `carro`, `plaza`, `entrecarros`, `reina` en `TREN.build` → `buildVia`). El 24 tiene `finale` (el Zorro al lado de la salida) y `outro` con `{otro}`: el juego pone el nombre del personaje que no elegiste (el rehén).
+- **Reglas nuevas** en logic.js:
+  - `tower: true` en un vigía (con `turn` y `range`): torre con reflector. No se la puede sacar ni pisar; se dibuja con la pieza `reflector` y un haz de luz que se estira hasta donde ve (`TREN.reflectorTower`, `setBeam`).
+  - `floats: [{route, start, dir, loop, queen}]`: carros alegóricos que avanzan un punto por turno (ida y vuelta) y te llevan si estás arriba; arriba no te ven. Frenan si adelante hay otro carro, un guardia, un cajón o el jugador a pie. Los serenos esperan si un carro les tapa el paso. Estado `s.fl = [{ri, rdir}]`, `floatPos`, `onFloat`.
+  - Acción `'W'` (quedarse quieto) solo arriba de un carro: botón **Quedarse**, barra espaciadora o tocar tu propio punto. El resolvedor la usa (`actions`).
+- Los cubiertos `b` en la Vía Blanca son público (`TREN.crowdSpot`, pieza `gente`). Los policías de punta de calle son vigías con `range: 4` (se ven con el modelo del sereno).
+- Kit de Blender `assets/modelos/via/` (+ `via_kit.blend`) empaquetado con `tools/pack_kit.py` en `docs/via_model.js` (`window.KIT_VIA`): carro, carro_reina, reflector, tres fachadas (a, b, c; miran a +Z), plátano, tribuna, fuente, farola, gente y valla. El personaje se para a `TREN.FLOAT_Y` = 0,34 sobre el carro.
+- Cielo `fiesta` (page.html): noche con resplandor de ciudad, reflectores que barren el cielo y fuegos artificiales (pseudo-elementos de `.stage`).
+- **Perro rehecho en Blender** (modificador Skin + Subsurf): cuerpo, panza y hocico claros, collar con chapita, orejas; patas, cabeza y cola sueltas para animar. `assets/modelos/playa/perro.glb` → `docs/playa_model.js`.
+- Ilustraciones del capítulo 4: capturas del juego con filtro de pintura (no hay créditos de Canva).
+- El nivel 22 tenía al capataz y a un vigía en el mismo punto al empezar: se corrigió el `start` de la ronda (7).
 
 ## Ideas pendientes
 

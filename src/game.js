@@ -49,6 +49,7 @@ const M = {
   route: new THREE.MeshBasicMaterial({ color: 0xe5574a, transparent: true, opacity: 0.35, depthWrite: false }),
   reach: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
   hint: new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.95, depthWrite: false }),
+  floatRoute: new THREE.MeshBasicMaterial({ color: 0xf1d07a, transparent: true, opacity: 0.55, depthWrite: false }),
   hit: new THREE.MeshBasicMaterial({ visible: false }),
 };
 
@@ -74,7 +75,7 @@ tri.moveTo(0, 0.2); tri.lineTo(-0.17, -0.12); tri.lineTo(0.17, -0.12); tri.lineT
 G.arrow = new THREE.ShapeGeometry(tri);
 
 // ---------- Estado de la partida ----------
-let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false;
+let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false, floatMeshes = [];
 let LVD = {}, idx = 0, LV, state, hist = [], busy = false, hintKey = null;
 let charKind = null;
 try { charKind = localStorage.getItem('sigilo-char'); } catch (e) {}
@@ -87,6 +88,9 @@ let center = [0, 0], ext = { x0: 0, x1: 0, z0: 0, z1: 0 }, graveCount = 0;
 const hOf = k => (LVD.heights && LVD.heights[k]) || 0;
 const wp = k => { const [x, y] = P(k); return new THREE.Vector3(x * SP - center[0], hOf(k), y * SP - center[1]); };
 const toW = (gx, gy) => new THREE.Vector3(gx * SP - center[0], 0, gy * SP - center[1]);
+// dónde se para el jugador: arriba de la plataforma si hay un carro en ese punto
+const ppos = (s, k) => { const p = wp(k); if (LV.floats.length && onFloat(LV, s, k)) p.y += TREN.FLOAT_Y; return p; };
+const stayOK = () => !!(LV.floats.length && state && !state.over && onFloat(LV, state));
 const angleOf = (dx, dz) => Math.atan2(dx, dz);
 
 function disposeGroup(g) {
@@ -116,7 +120,7 @@ function buildLevel(i, opts = {}) {
   center = [(gx0 + gx1) / 2 * SP, (gy0 + gy1) / 2 * SP];
   const w = (gx1 - gx0) * SP, d = (gy1 - gy0) * SP;
   const themed = !!LVD.theme;
-  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
+  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
 
   // Maqueta
   if (themed) {
@@ -136,10 +140,11 @@ function buildLevel(i, opts = {}) {
     luna: { hemi: [0xc4d2ff, 0x2c2a3e, 0.66], sun: [0xc8d8ff, 0.7] },
     alba: { hemi: [0xffd9d2, 0x4a3a52, 0.8], sun: [0xffa58a, 0.95] },
     dia: { hemi: [0xf4ecdc, 0x5a4c3c, 0.74], sun: [0xfff0d4, 1.0] },
+    fiesta: { hemi: [0xe6d2ff, 0x3a2638, 0.66], sun: [0xd6c8ff, 0.5] },
   };
   const sky = LVD.sky || (themed ? 'noche' : 'dia');
   $('#stage').dataset.sky = sky;
-  M.stone.color.set(sky === 'dia' ? 0x9c9282 : sky === 'tarde' ? 0xb1a795 : 0xbdb5a5);   // de día los caminos encandilan
+  M.stone.color.set(sky === 'dia' ? 0x9c9282 : sky === 'tarde' ? 0xb1a795 : sky === 'fiesta' ? 0xa79f92 : 0xbdb5a5);   // de día los caminos encandilan
   const L = SKY[sky];
   if (L) { hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; }
   else { hemi.color.set(0xdde4ff); hemi.groundColor.set(0x3b3044); hemi.intensity = 0.8; sun.color.set(0xfff0d8); sun.intensity = 0.85; }
@@ -183,11 +188,13 @@ function buildLevel(i, opts = {}) {
   if (LVD.theme === 'bodega') DECOR.bodega(board, toW, SP);
   if (LVD.theme === 'finca') DECOR.finca(board, toW, SP, LV, [gx0, gy0, gx1, gy1], LVD.extra);
   if (LVD.theme === 'anden') decorTick = DECOR.anden(board, toW, SP).update;
-  if (LVD.theme === 'tren' || LVD.theme === 'playa') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
+  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
   // cajones que se empujan y piedras para juntar
   crateMeshes = new Map(); itemMeshes = new Map(); throwMode = false;
   for (const k of state.crates) { const c = TREN.crateMesh(); c.position.copy(wp(k)); c.rotation.y = (P(k)[0] * 7 + P(k)[1] * 3) % 4 * 0.06; board.add(c); crateMeshes.set(k, c); }
   for (const k of state.items) { const st = TREN.stonePile(); st.position.copy(wp(k)); board.add(st); itemMeshes.set(k, st); }
+  // carros alegóricos
+  floatMeshes = LV.floats.map((f, i) => { const m = TREN.floatMesh(!!(LVD.floats[i] && LVD.floats[i].queen)); board.add(m); return m; });
   updateStoneBtn();
   player = CHARS.build(charKind || 'pedro');
   player.scale.setScalar(FIG);
@@ -195,9 +202,14 @@ function buildLevel(i, opts = {}) {
   board.add(player);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
   const kindOf = e => e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
-  enemyMeshes = state.en.map(e => { const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m; });
-  // barricas en los puntos que sirven de escondite
-  for (const k of LV.cover) DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
+  enemyMeshes = state.en.map(e => {
+    if (e.tower) {   // torre con reflector: no es un personaje, gira con el haz
+      const t = TREN.reflectorTower(); t.userData.ch = { kind: 'reflector', mode: 'idle', name: 'el reflector', tower: true }; board.add(t); return t;
+    }
+    const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m;
+  });
+  // escondites: barricas, bancos y valijas o, en la Vía Blanca, el público
+  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
 
   // Sol y sombras según el tamaño del tablero
   const R = Math.max(w, d);
@@ -233,8 +245,9 @@ function buildLevel(i, opts = {}) {
 // Coloca todo según el estado, sin animar (para deshacer y reiniciar)
 function snap() {
   graveCount = 0;
-  player.position.copy(wp(state.p));
+  player.position.copy(ppos(state, state.p));
   player.quaternion.setFromAxisAngle(Y, player.userData.face || 0);
+  floatMeshes.forEach((m, i) => { m.position.copy(wp(floatPos(LV, state, i))); m.rotation.y = state.fl[i].rdir > 0 ? 0 : Math.PI; });
   chOf(player).mode = state.over === 'won' ? 'cheer' : 'idle';
   finaleMood();
   state.en.forEach((e, i) => {
@@ -265,6 +278,7 @@ function snap() {
     tipQuat(player, b.clone().sub(a).normalize(), 1, player.quaternion.clone());
   }
   if (TDEC) TDEC.setDoors(state.moves, false, tween);
+  updateStayBtn();
   drawMarkers();
 }
 
@@ -364,6 +378,7 @@ function drawMarkers() {
       continue;
     }
     const f = facing(LV, e), a = wp(e.pos);
+    if (e.tower) { const tm = enemyMeshes[state.en.indexOf(e)]; tm && tm.userData.setBeam && tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP); }
     const nf = nextFacing(LV, e);
     if (nf && nf !== f) {
       const c = wp(nf);
@@ -404,6 +419,17 @@ function drawMarkers() {
     const [x, y] = P(l.beam[0]), p = wp(l.beam[0]);
     const sp = badge(String(n), on ? '#e5574a' : '#efe3c8', on ? '#fff' : '#2b2117', on ? 'apaga' : 'prende'); sp.position.set(p.x, 1.25, p.z); markers.add(sp);
   });
+  // carros: su recorrido en puntos dorados y una flecha hacia dónde va
+  LV.floats.forEach((F, i) => {
+    const st = state.fl[i], cur = F.route[st.ri];
+    for (const k of F.route) if (k !== cur) flat(G.dot, M.floatRoute, wp(k), 0.085);
+    let ni = st.ri + st.rdir; if (F.loop) ni = (ni + F.route.length) % F.route.length; else if (ni < 0 || ni >= F.route.length) ni = st.ri - st.rdir;
+    const a = wp(cur), b = wp(F.route[ni]), g = new THREE.Group(), tr = new THREE.Mesh(G.arrow, M.floatRoute);
+    tr.rotation.x = -Math.PI / 2; g.add(tr); g.rotation.y = Math.atan2(-(b.x - a.x), -(b.z - a.z)); g.scale.setScalar(1.3);
+    g.position.set(a.x + (b.x - a.x) * 0.5, 0.1, a.z + (b.z - a.z) * 0.5); markers.add(g);
+  });
+  // arriba del carro: tocar tu propio punto es quedarte
+  if (stayOK() && !busy) { const r = flat(G.ring, hintKey === 'W' ? M.hint : M.reach, ppos(state, state.p), 0.04); r.userData.pulse = true; if (hintKey === 'W') r.userData.hint = true; r.scale.setScalar(1.25); }
   // tirar una piedra: los puntos a los que llega
   if (throwMode && !state.over && !busy) for (const k of throwTargets(LV, state)) {
     const r = flat(G.ring, M.hint, wp(k), 0.12); r.scale.setScalar(0.85);
@@ -497,7 +523,8 @@ async function playTurn(prev, r) {
   const pc = chOf(player);
   const th = ev.find(e => e.k === 'throw');
   const pm = ev.find(e => e.k === 'pmove') || { from: prev.p, to: prev.p };
-  const from = wp(pm.from), to = wp(pm.to);
+  const stay = ev.find(e => e.k === 'stay');
+  const from = ppos(prev, pm.from), to = ppos(prev, pm.to);
   const dir = th ? new THREE.Vector3(0, 0, 1) : to.clone().sub(from).normalize();
   const push = ev.find(e => e.k === 'push'), pick = ev.find(e => e.k === 'pick');
   if (th) {
@@ -532,7 +559,7 @@ async function playTurn(prev, r) {
     pc.mode = 'push';
     await Promise.all([walkTo(player, from, to, 560), tween(560, u => { cm && cm.position.lerpVectors(c0, c1, smooth(u)); })]);
     pc.mode = 'idle';
-  } else if (!th) await walkTo(player, from, to);
+  } else if (!th && !stay) await walkTo(player, from, to);
   if (pick) {   // junta la piedra
     const m = itemMeshes.get(pick.at), p0 = m.position.clone();
     await tween(300, u => { m.position.y = p0.y + Math.sin(Math.PI * u) * 0.6 + u * 0.4; m.scale.setScalar(1 - u); });
@@ -547,8 +574,19 @@ async function playTurn(prev, r) {
   const caught = ev.find(e => e.k === 'caught');
   // movimientos de patrulleros
   const moves = ev.filter(e => e.k === 'emove');
-  if (moves.length) {
-    await Promise.all(moves.map(mv => walkTo(enemyMeshes[mv.id], wp(mv.from), wp(mv.to), 420)));
+  // los carros avanzan (con el jugador arriba, si va en uno) mientras caminan los serenos
+  const fmoves = ev.filter(e => e.k === 'float');
+  const floatRun = fmoves.map(fm => {
+    const m = floatMeshes[fm.i], a = wp(fm.from), b = wp(fm.to), ry = b.x >= a.x ? 0 : Math.PI;
+    const r0 = m.rotation.y; let dr = ry - r0; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    if (fm.carried) { pc.mode = 'idle'; }
+    return tween(560, u => {
+      const e = smooth(u); m.position.lerpVectors(a, b, e); m.rotation.y = r0 + dr * Math.min(1, u * 3);
+      if (fm.carried) { player.position.set(m.position.x, a.y + TREN.FLOAT_Y + Math.sin(Math.PI * u * 2) * 0.015, m.position.z); }
+    });
+  });
+  if (moves.length || floatRun.length) {
+    await Promise.all([...moves.map(mv => walkTo(enemyMeshes[mv.id], wp(mv.from), wp(mv.to), 420)), ...floatRun]);
   }
   // todos miran hacia su próximo destino
   await Promise.all(r.s.en.map((e, i) => {
@@ -579,6 +617,11 @@ async function playTurn(prev, r) {
     if (e.t === 'dog') {   // el perro muerde
       const dm = enemyMeshes[caught.id]; chOf(dm).mode = 'push'; pc.mode = 'surprised';
       await tween(520, () => {});
+    } else if (e.tower) {   // el reflector encandila: un fogonazo y el personaje se sorprende
+      pc.mode = 'surprised';
+      const tm = enemyMeshes[caught.id], sp = tm.children.find(o => o.isSpotLight), i0 = sp ? sp.intensity : 0;
+      await turnTo(player, angleOf(tm.position.x - player.position.x, tm.position.z - player.position.z), 140);
+      await tween(560, u => { if (sp) sp.intensity = i0 * (1 + Math.sin(Math.PI * u) * 2.5); });
     } else await caughtAnim(enemyMeshes[caught.id], wp(e.pos), wp(r.s.p));
   }
   if (ev.some(e => e.k === 'win')) {
@@ -594,20 +637,22 @@ async function tryMove(to) {
   if (busy || state.over) return;
   const r = step(LV, state, to);
   if (!r) {
-    if (state.crates.includes(to)) toast('El cajón no se puede correr para ese lado: algo lo traba.');
+    if (to === 'W') toast('Solo podés quedarte quieto arriba de un carro.');
+    else if (state.en.some(e => e.alive && e.tower && e.pos === to)) toast('A la torre del reflector no se puede subir: rodeala.');
+    else if (state.crates.includes(to)) toast('El cajón no se puede correr para ese lado: algo lo traba.');
     else if (LV.adj.get(state.p).has(to)) toast('La puerta está cerrada. Mirá el número: en esos turnos se abre.');
     return;
   }
   throwMode = false;
   hist.push(state);
   const prev = state;
-  state = r.s; hintKey = null; busy = true;
+  state = r.s; state.act = to; hintKey = null; busy = true; updateStayBtn();
   hideTip(); hideToast(); if (!$('#postal').hidden) hidePostal();
   followPlayer();
   drawMarkers();
   updateHud();
   await playTurn(prev, r);
-  busy = false; updateStoneBtn();
+  busy = false; updateStoneBtn(); updateStayBtn();
   drawMarkers();
   afterTurn();
 }
@@ -638,6 +683,11 @@ function afterTurn() {
     const who = chOf(player).name;
     $('#lostTitle').textContent = `El perro alcanzó a ${who}`;
     $('#lostTxt').textContent = 'Si pasás a dos casilleros o menos, el perro te sigue. Pero su cadena no da más que hasta el círculo: alejalo y rodealo, o distraelo con una piedra.';
+    $('#lostBox').hidden = false;
+  } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].tower) {
+    const who = chOf(player).name;
+    $('#lostTitle').textContent = `El reflector iluminó a ${who}`;
+    $('#lostTxt').textContent = 'Cada torre gira un cuarto de vuelta por turno. La flecha clara muestra hacia dónde va a apuntar después: esperá a que mire para otro lado.';
     $('#lostBox').hidden = false;
   } else if (state.over === 'caught' && state.by === 'train') {
     const who = chOf(player).name;
@@ -678,6 +728,7 @@ function hint() {
   const r = solve(LV, state);
   if (r && r.path) {
     hintKey = r.path[0];
+    if (hintKey === 'W') { drawMarkers(); $('#bStay').classList.add('glow'); toast(`Quedate arriba del carro (botón Quedarse). Te faltan ${r.path.length} movidas.`); return; }
     if (hintKey.startsWith('T:')) { hintKey = hintKey.slice(2); throwMode = true; updateStoneBtn(); drawMarkers(); toast(`Tirá la piedra al punto dorado. Te faltan ${r.path.length} movidas.`); return; }
     drawMarkers();
     toast(`Andá al punto dorado. Te faltan ${r.path.length} movidas.`);
@@ -751,6 +802,14 @@ function toggleThrow() {
   if (throwMode) toast('Tocá un punto dorado para tirar la piedra. Los guardias de al lado miran el ruido.');
 }
 $('#bStone').onclick = toggleThrow;
+// Botón Quedarse: aparece en los niveles con carros; sirve cuando vas arriba de uno
+function updateStayBtn() {
+  const b = $('#bStay'); if (!b) return;
+  b.hidden = !LV.floats.length;
+  b.disabled = busy || !stayOK();
+  if (hintKey !== 'W') b.classList.remove('glow');
+}
+$('#bStay').onclick = () => tryMove('W');
 $('#bLevels').onclick = openLevels;
 $('#lvClose').onclick = () => { $('#lvSheet').hidden = true; };
 $('#lostUndo').onclick = undo;
@@ -766,7 +825,8 @@ function showOutro() {
   const [cNum] = (LVD.chapter || '').split(' · ');
   $('#chapNum').textContent = 'Fin del ' + (cNum || 'capítulo').toLowerCase();
   $('#chapTitle').textContent = LVD.outroTitle || 'La corona sigue lejos';
-  $('#chapTxt').textContent = LVD.outro;
+  const other = chOf(player).kind === 'clara' ? 'Pedro' : 'Clara';
+  $('#chapTxt').textContent = LVD.outro.replace(/\{otro\}/g, other);
   setChapArt(LVD.art);
   $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Continuará…';
   $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'route';
@@ -806,10 +866,12 @@ canvas.addEventListener('pointerup', e => {
   const nb = LV.adj.get(state.p);
   const h = hits.find(x => nb.has(x.object.userData.k));
   if (h) tryMove(h.object.userData.k);
+  else if (stayOK() && hits.some(x => x.object.userData.k === state.p)) tryMove('W');
 });
 // Teclado: flechas o WASD, Z deshacer, R reiniciar, H pista
 window.addEventListener('keydown', e => {
   if (e.key === 'p' || e.key === 'P') { toggleThrow(); return; }
+  if (e.key === ' ' || e.key === 'q') { if (stayOK()) { e.preventDefault(); tryMove('W'); } return; }
   const map = { ArrowUp: 'N', w: 'N', ArrowDown: 'S', s: 'S', ArrowLeft: 'W', a: 'W', ArrowRight: 'E', d: 'E' };
   const dir = map[e.key];
   if (dir) {
@@ -1117,13 +1179,13 @@ CHARS.onModel = kind => {
     CHARS.release(old); old.parent && old.parent.remove(old); board.add(n); return n;
   };
   if (!busy) {
-    if (chOf(player).kind === kind) player = swap(player);
+    if (chOf(player).kind === kind) { player = swap(player); player.position.copy(ppos(state, state.p)); }
     enemyMeshes = enemyMeshes.map(m => chOf(m).kind === kind ? swap(m) : m);
   }
   // Guardias: se reemplazan en el mismo lugar y con la misma orientación
   if ((kind === 'vigia' || kind === 'sereno') && board && !busy && state) {
     enemyMeshes = enemyMeshes.map((m, i) => {
-      const e = state.en[i]; if (e.t === 'dog') return m;
+      const e = state.en[i]; if (e.t === 'dog' || e.tower) return m;
       const want = e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
       if (want !== kind) return m;
       const n = CHARS.build(kind); n.scale.copy(m.scale); n.position.copy(m.position); n.quaternion.copy(m.quaternion);
@@ -1148,5 +1210,6 @@ CHARS.loadModel('corona', 'corona_model.js');
 DECOR.loadProps('escenario_model.js');
 TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
-window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.p) }));
+TREN.loadKit('via_model.js', null, 'KIT_VIA');
+window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

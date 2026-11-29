@@ -374,6 +374,8 @@ const TREN = (() => {
 
     // ===== CAPÍTULO 3: LA PLAYA DE CAMIONES =====
     if (LVD.theme === 'playa') buildPlaya(scene, board, toW, LV, LVD, box, add, api);
+    // ===== CAPÍTULO 4: LA VÍA BLANCA =====
+    if (LVD.theme === 'via') buildVia(scene, board, toW, LV, LVD, box, add, api);
 
     // los trenes de paso: se arman una vez y se esconden hasta que pasan
     api.trains.forEach((tr, i) => {
@@ -520,5 +522,181 @@ const TREN = (() => {
     if (LVD.sky === 'noche' || LVD.sky === 'anochecer') { pl(1.5, 1.5); pl(4.5, 2.0); }
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile };
+
+  // ---------- piezas del capítulo 4: la Vía Blanca ----------
+  // Baldosas de vereda (las "vainillas" mendocinas) dibujadas en un canvas
+  let TEX_VEREDA = null, TEX_ASFALTO = null, TEX_HAZ = null;
+  function veredaTex() {
+    if (TEX_VEREDA) return TEX_VEREDA;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#8c8173'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const v = 128 + ((i * 7 + j * 13) % 5) * 6;
+      x.fillStyle = `rgb(${v},${v - 10},${v - 24})`; x.fillRect(i * 32 + 1.5, j * 32 + 1.5, 29, 29);
+      x.fillStyle = 'rgba(0,0,0,.08)'; for (let k = 0; k < 9; k++) x.fillRect(i * 32 + 4 + (k % 3) * 9, j * 32 + 4 + Math.floor(k / 3) * 9, 4, 4);
+    }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; TEX_VEREDA = t; return t;
+  }
+  function asfaltoTex() {
+    if (TEX_ASFALTO) return TEX_ASFALTO;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#3a3640'; x.fillRect(0, 0, 128, 128);
+    let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { const v = 40 + R() * 40; x.fillStyle = `rgba(${v + 10},${v + 6},${v + 14},.6)`; x.fillRect(R() * 128, R() * 128, 1.5, 1.5); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; TEX_ASFALTO = t; return t;
+  }
+  function hazTex() {   // haz del reflector sobre el piso: fuerte cerca, se apaga lejos
+    if (TEX_HAZ) return TEX_HAZ;
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(235,244,255,.85)'); g.addColorStop(0.75, 'rgba(225,238,255,.4)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+    const v = x.createLinearGradient(0, 0, 64, 0); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.35, 'rgba(0,0,0,0)'); v.addColorStop(0.65, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)');
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, 64, 256);
+    TEX_HAZ = new THREE.CanvasTexture(cv); return TEX_HAZ;
+  }
+  const FLOAT_Y = 0.34;   // altura de la plataforma del carro: ahí se para el personaje
+  // Carro alegórico (el de la Reina tiene trono y más flores)
+  function floatMesh(queen) {
+    const g = piece(queen ? 'carro_reina' : 'carro', { s: 1.0 }, () => {
+      const f = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 1.3), mat(0xf1ead8)); b.position.y = 0.17; f.add(b);
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.16, 1.34), mat(queen ? 0x7a1f36 : 0x3f6a4a)); sk.position.y = 0.08; f.add(sk);
+      return shadow(f);
+    });
+    const l = new THREE.PointLight(queen ? 0xffd890 : 0xffc880, 0.9, 4.5, 2); l.position.set(0, 1.4, 0.4); g.add(l);
+    return g;
+  }
+  // Público en un punto de escondite: dos grupos de gente en las esquinas de atrás y uno chico adelante
+  function crowdSpot(board, p) {
+    [[-0.6, -0.68, 0.2, 0.78], [0.68, -0.6, -0.5, 0.74], [-0.7, 0.62, 2.6, 0.6]].forEach(([dx, dz, r, sc], i) => {
+      const g = piece('gente', { s: sc }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.1 * sc, 10), mat([0x8a2846, 0x4f7a9a, 0xc9a33a][i])); m.position.y = 0.55 * sc; return shadow(m); });
+      g.position.set(p.x + dx, p.y, p.z + dz); g.rotation.y = r; board.add(g);
+    });
+  }
+  // Torre con reflector. El haz sale de la lente (mira a +Z) y se estira hasta donde ve.
+  function reflectorTower() {
+    const g = new THREE.Group();
+    g.add(piece('reflector', { s: 1.0 }, () => {
+      const t = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.8, 8), mat(0x4a4c55, { metalness: 0.4 })); post.position.y = 0.9; t.add(post);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.36, 16), mat(0x2c2e35, { metalness: 0.5 })); head.rotation.x = Math.PI / 2; head.position.y = 1.85; t.add(head);
+      return shadow(t);
+    }));
+    const lens = new THREE.Vector3(0, 1.86, 0.26);
+    const bright = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: 0xf4f8ff }));
+    bright.position.copy(lens); bright.position.z += 0.01; g.add(bright);
+    const coneGeo = new THREE.CylinderGeometry(0.85, 0.16, 1, 24, 1, true); coneGeo.translate(0, 0.5, 0);
+    const coneM = new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const cone = new THREE.Mesh(coneGeo, coneM); cone.position.copy(lens); g.add(cone);
+    const floorM = new THREE.MeshBasicMaterial({ map: hazTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1), floorM); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.075; g.add(floor);
+    const spot = new THREE.SpotLight(0xe6efff, 1.5, 12, 0.32, 0.5, 1.2); spot.position.copy(lens); g.add(spot, spot.target);
+    const Yv = new THREE.Vector3(0, 1, 0);
+    g.userData.setBeam = (n, SP) => {
+      const L = Math.max(1.1, n * SP + 0.45), far = new THREE.Vector3(0, 0.05, 0.35 + L * 0.82);
+      const d = far.clone().sub(lens), len = d.length(); d.normalize();
+      cone.scale.set(Math.max(0.6, n * 0.45), len, Math.max(0.6, n * 0.45)); cone.quaternion.setFromUnitVectors(Yv, d);
+      floor.scale.set(1, L, 1); floor.position.z = 0.35 + L / 2;
+      spot.target.position.copy(far);
+    };
+    g.userData.setBeam(3, 2);
+    return g;
+  }
+  // Guirnalda de foquitos de colores colgando entre dos puntos (catenaria)
+  function garland(board, a, b, sag = 0.45, n = 14) {
+    const cols = [0xffd36b, 0xff7a6b, 0x7fd3ff, 0xa8f08a, 0xff9ad8];
+    const geo = new THREE.SphereGeometry(0.055, 8, 6);
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const u = i / 24, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag; pts.push(p); }
+    const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1f })); board.add(wire);
+    for (let i = 1; i < n; i++) {
+      const u = i / n, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag + 0.05;
+      const c = cols[i % cols.length], m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 }));
+      m.position.copy(p); board.add(m);
+    }
+  }
+
+  function buildVia(scene, board, toW, LV, LVD, box, add, api) {
+    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
+    const a0 = W(bx0, by0), a1 = W(bx1, by1), wW = a1.x - a0.x, wD = a1.z - a0.z;
+    let sd = (LVD.name.length * 97) % 2147483647 || 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    // vereda de baldosas en toda la maqueta
+    const vt = veredaTex().clone(); vt.needsUpdate = true; vt.repeat.set(wW / 1.2, wD / 1.2);
+    const ver = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, wD - 0.12), mat(0xffffff, { map: vt, roughness: 0.92 }));
+    ver.rotation.x = -Math.PI / 2; ver.position.set((a0.x + a1.x) / 2, 0.006, (a0.z + a1.z) / 2); ver.receiveShadow = true; board.add(ver);
+    // la calle del desfile: asfalto, cordones y las líneas blancas de la Vía Blanca
+    const rows = { sanmartin: [1], reflectores: [3], carro: [1], entrecarros: [1, 2], reina: [1] }[scene] || [];
+    if (rows.length) {
+      const y0 = Math.min(...rows) - 0.5, y1 = Math.max(...rows) + 0.5, z0 = W(0, y0).z, z1 = W(0, y1).z;
+      const at = asfaltoTex().clone(); at.needsUpdate = true; at.repeat.set(wW / 2, (z1 - z0) / 2);
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, z1 - z0), mat(0xffffff, { map: at, roughness: 0.96 }));
+      st.rotation.x = -Math.PI / 2; st.position.set((a0.x + a1.x) / 2, 0.01, (z0 + z1) / 2); st.receiveShadow = true; board.add(st);
+      const curb = mat(0xc4bcab, { roughness: 0.8 }), white = mat(0xf2efe6, { roughness: 0.6, emissive: 0x333028, emissiveIntensity: 0.4 });
+      [z0, z1].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.12, 0.07, 0.14), curb); c.position.set((a0.x + a1.x) / 2, 0.035, z); c.receiveShadow = true; board.add(c); });
+      [z0 + 0.22, z1 - 0.22].forEach(z => { const l = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.4, 0.07), white); l.rotation.x = -Math.PI / 2; l.position.set((a0.x + a1.x) / 2, 0.014, z); board.add(l); });
+      for (let x = a0.x + 0.6; x < a1.x - 0.6; x += 1.1) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.06), white); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.014, (z0 + z1) / 2); board.add(d); }
+    }
+    // fachadas al fondo (lado de atrás) y sobre el costado izquierdo
+    const FA = [['fachada_a', 4.1], ['fachada_b', 3.3], ['fachada_c', 3.7]];
+    const fs = 0.92;
+    let x = a0.x + 0.15, k = scene.length % 3;
+    while (x < a1.x - 1.2) {
+      const [n, w] = FA[k++ % 3], ww = w * fs;
+      const f = piece(n, { s: fs }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 3.0, 0.7), mat([0xc99a5b, 0xc98b86, 0x8fb2c0][k % 3])); m.position.y = 1.5; return shadow(m); });
+      f.position.set(Math.min(x + ww / 2, a1.x - ww / 2 - 0.1), 0, a0.z + 0.55); board.add(f);
+      x += ww + 0.04;
+    }
+    let z = a0.z + 0.55 + 2.2; k = 1;
+    while (z < a1.z - 1.6) {
+      const [n, w] = FA[k++ % 3], ww = w * fs;
+      const f = piece(n, { s: fs }, null); f.position.set(a0.x + 0.55, 0, z + ww / 2); f.rotation.y = Math.PI / 2; board.add(f);
+      z += ww + 0.04;
+    }
+    // plátanos y farolas en la vereda de atrás, con guirnaldas entre farola y farola
+    const backZ = (gy) => W(0, gy).z;
+    const treeY = by0 + (LVD.pad ? LVD.pad.t : 1.5) * 0.62;
+    const lampXs = [];
+    for (let gx = Math.ceil(bx0 + 0.6) - 0.5; gx < bx1 - 0.4; gx += 2) {
+      const t = add(piece('platano', { h: 2.6 + R() * 0.5 }, () => P.bush(1.2)), gx, treeY, R() * 6);
+      if (scene !== 'plaza') lampXs.push(gx + 1);
+    }
+    const lampY = by1 - 0.3, lampRow = [];
+    for (let gx = bx0 + 0.9; gx < bx1 - 0.5; gx += 2.6) lampRow.push(gx);
+    lampRow.forEach((gx, i) => {
+      add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, lampY, Math.PI / 2);
+      if (i % 2 === 0) { const l = new THREE.PointLight(0xffc27a, 0.8, 6, 2); const p = W(gx, lampY); l.position.set(p.x, 2.4, p.z); board.add(l); }
+    });
+    // guirnaldas de fachada a fachada sobre la vereda de atrás
+    for (let gx = bx0 + 1; gx < bx1 - 1.2; gx += 2.6) garland(board, W(gx, by0 + 0.4).setY(2.7), W(gx + 2.6, by0 + 0.4).setY(2.7), 0.5);
+    // público detrás de las vallas, adelante (bajo, para no tapar el tablero)
+    if (scene !== 'plaza') {
+      for (let gx = bx0 + 1.7; gx < bx1 - 0.6; gx += 2.6) {
+        add(piece('valla', { s: 0.85 }, null), gx, by1 - 0.5, 0);
+        add(piece('gente', { s: 0.66 + R() * 0.08 }, null), gx + 0.15, by1 - 0.22, Math.PI + (R() - 0.5) * 0.8);
+      }
+    }
+    // gente mirando desde la vereda de atrás
+    for (let gx = bx0 + 1.3; gx < bx1 - 0.6; gx += 2) if (R() < 0.7) add(piece('gente', { s: 0.75 }, null), gx, treeY + 0.45, (R() - 0.5) * 0.9);
+    // tribuna de las autoridades en los niveles de los carros
+    if (scene === 'carro' || scene === 'reina' || scene === 'entrecarros') {
+      add(piece('tribuna', { s: 0.82 }, null), (bx0 + bx1) / 2 + (scene === 'reina' ? 1.5 : -1.2), by0 + 0.95, 0);
+    }
+    // la plaza: fuente en el hueco del medio y canteros de pasto
+    if (scene === 'plaza') {
+      add(piece('fuente', { s: 0.74 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.05, 0.4, 24), mat(0xb3aa98)); m.position.y = 0.2; return shadow(m); }), 3, 2);
+      const grass = mat(0x4f6b3a, { roughness: 1 });
+      for (let gx = 0; gx < 6; gx++) for (let gy = 0; gy < 4; gy++) {
+        if ((gx === 2 || gx === 3) && (gy === 1 || gy === 2)) continue;   // al lado de la fuente
+        if (R() < 0.45) continue;
+        const p = W(gx + 0.5, gy + 0.5), c = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 1.15), grass); c.position.set(p.x, 0.03, p.z); c.receiveShadow = true; board.add(c);
+        if (R() < 0.35) add(P.bush(0.55), gx + 0.5, gy + 0.5);
+      }
+      [[bx0 + 0.5, by1 - 0.6], [bx1 - 0.5, by1 - 0.6], [bx1 - 0.5, 2]].forEach(([gx, gy]) => add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, gy));
+      const l = new THREE.PointLight(0x9fd4ff, 0.9, 6, 2); const pf = W(3, 2); l.position.set(pf.x, 1.6, pf.z); board.add(l);
+    }
+    // luz cálida de la fiesta
+    [[bx0 + 2, 1], [(bx0 + bx1) / 2, 1.5], [bx1 - 2, 1]].forEach(([gx, gy]) => { const p = W(gx, gy), l = new THREE.PointLight(0xff9d6a, 0.55, 9, 2); l.position.set(p.x, 3.2, p.z); board.add(l); });
+  }
+
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, FLOAT_Y };
 })();

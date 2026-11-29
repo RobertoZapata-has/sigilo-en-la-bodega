@@ -96,6 +96,43 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
     radial-gradient(ellipse at 50% 100%, rgba(255,190,140,.75), transparent 55%),
     linear-gradient(180deg, #2a2f5e 0%, #6b5a8e 38%, #d48d98 72%, #ffc79a 100%);
 }
+.stage[data-sky="fiesta"] {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><path d='M0 120 L0 74 L34 56 L60 64 L98 30 L128 50 L156 40 L192 66 L228 34 L260 54 L298 22 L336 58 L364 48 L400 66 L400 120 Z' fill='%23231a36'/><path d='M0 120 L0 104 L14 104 L14 96 L30 96 L30 101 L52 101 L52 92 L60 88 L68 92 L68 102 L92 102 L92 97 L118 97 L118 104 L140 104 L140 94 L158 94 L158 100 L184 100 L184 90 L190 84 L196 90 L196 103 L222 103 L222 95 L248 95 L248 102 L276 102 L276 93 L300 93 L300 100 L326 100 L326 96 L348 96 L348 104 L372 104 L372 98 L400 98 L400 120 Z' fill='%23140f22'/><g fill='%23ffc46b' opacity='.85'><rect x='20' y='99' width='2' height='2'/><rect x='57' y='95' width='2' height='2'/><rect x='99' y='100' width='2' height='2'/><rect x='146' y='97' width='2' height='2'/><rect x='189' y='93' width='2' height='2'/><rect x='231' y='98' width='2' height='2'/><rect x='286' y='96' width='2' height='2'/><rect x='334' y='99' width='2' height='2'/><rect x='381' y='101' width='2' height='2'/></g></svg>") bottom / 100% 30% no-repeat,
+    radial-gradient(ellipse 70% 22% at 50% 100%, rgba(255,150,80,.55), transparent 70%),
+    radial-gradient(1px 1px at 9% 14%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1px 1px at 27% 6%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 47% 18%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1px 1px at 73% 9%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1px 1px at 94% 20%, rgba(255,255,255,.5), transparent 60%),
+    linear-gradient(180deg, #120c2a 0%, #2b1d4c 45%, #6a3156 78%, #b4554e 100%);
+}
+/* Vía Blanca: reflectores que barren el cielo y fuegos artificiales */
+.stage[data-sky="fiesta"] { isolation: isolate; }
+.stage[data-sky="fiesta"]::before, .stage[data-sky="fiesta"]::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.stage[data-sky="fiesta"]::before {
+  left: -10%; right: -10%; bottom: 10%; height: 90%;
+  background:
+    linear-gradient(var(--sa, 12deg), transparent 47.5%, rgba(255,246,210,.16) 49.5%, rgba(255,246,210,.22) 50%, rgba(255,246,210,.16) 50.5%, transparent 52.5%) 0 0 / 50% 100% no-repeat,
+    linear-gradient(calc(-1 * var(--sa, 12deg)), transparent 47.5%, rgba(220,235,255,.14) 49.5%, rgba(220,235,255,.2) 50%, rgba(220,235,255,.14) 50.5%, transparent 52.5%) 100% 0 / 50% 100% no-repeat;
+  animation: sweep 9s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.stage[data-sky="fiesta"]::after {
+  inset: 0 0 45% 0;
+  background:
+    radial-gradient(circle at 22% 26%, rgba(255,214,120,.9) 0 2px, transparent 3px) ,
+    repeating-conic-gradient(from 0deg at 22% 26%, rgba(255,200,110,.55) 0 2deg, transparent 2deg 18deg),
+    repeating-conic-gradient(from 9deg at 74% 18%, rgba(255,120,170,.5) 0 2deg, transparent 2deg 20deg);
+  -webkit-mask: radial-gradient(circle at 22% 26%, #000 0 7%, transparent 9.5%), radial-gradient(circle at 74% 18%, #000 0 6%, transparent 8.5%);
+  mask: radial-gradient(circle at 22% 26%, #000 0 7%, transparent 9.5%), radial-gradient(circle at 74% 18%, #000 0 6%, transparent 8.5%);
+  animation: burst 4.2s ease-out infinite;
+  mix-blend-mode: screen;
+}
+@property --sa { syntax: '<angle>'; inherits: false; initial-value: 12deg; }
+@keyframes sweep { from { --sa: -18deg; } to { --sa: 26deg; } }
+@keyframes burst { 0%, 8% { opacity: 0; transform: scale(.4); } 14% { opacity: 1; } 40% { opacity: .55; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .stage[data-sky="fiesta"]::before, .stage[data-sky="fiesta"]::after { animation: none; } .stage[data-sky="fiesta"]::after { opacity: .5; } }
 canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
 /* ---------- etiqueta del nivel y sello ---------- */
@@ -155,6 +192,12 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .db svg { width: 21px; height: 21px; stroke: var(--gold-hi); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .db .lb { font-family: var(--label); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .db:hover .ic { background: rgba(216,178,94,.12); }
+/* con seis botones en un celular angosto: íconos y letras más chicos para que no se pisen */
+@media (max-width: 440px) {
+  .db .lb { letter-spacing: .02em; white-space: nowrap; font-size: 9.5px; }
+  .dock:has(> .db:not([hidden]):nth-of-type(6)) .db .ic { width: 40px; height: 40px; }
+  .dock:has(> .db:not([hidden]):nth-of-type(6)) { gap: 1px; padding-left: 4px; padding-right: 4px; width: calc(100% - 20px); }
+}
 .db:active .ic { transform: scale(.94); }
 .db:disabled { opacity: .32; cursor: default; }
 .db.gold .ic { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; }
@@ -251,6 +294,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .db.stone .cnt { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold-hi, #f1d07a); color: #2b2117; font: 700 11px/18px var(--label, sans-serif); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .db.stone.on .ic { background: rgba(241,208,122,.25); box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset; }
 .db.stone:disabled .cnt { opacity: .5; }
+.db.stay.glow .ic { box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset, 0 0 14px rgba(241,208,122,.6); }
 
 /* postal del lugar */
 .postal {
@@ -414,6 +458,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
       <button class="db" id="bRestart"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="lb">Reiniciar</span></button>
       <button class="db gold" id="bHint"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span class="lb">Pista</span></button>
       <button class="db stone" id="bStone" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 15c0-4 3-8 7-8 3.5 0 7 2.6 7 6.5 0 3-2.6 5.5-7 5.5-4.4 0-7-1.4-7-4z"/><path d="M9 11.5c1-.8 2-1.2 3.2-1.2"/></svg><b class="cnt" id="stoneN">0</b></span><span class="lb">Piedra</span></button>
+      <button class="db stay" id="bStay" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></svg></span><span class="lb">Quedarse</span></button>
       <button class="db" id="bMap" aria-pressed="false" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg></span><span class="lb">Mapa</span></button>
       <button class="db" id="bLevels"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="1.5"/></svg></span><span class="lb">Ruta</span></button>
     </nav>

@@ -96,6 +96,43 @@ button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
     radial-gradient(ellipse at 50% 100%, rgba(255,190,140,.75), transparent 55%),
     linear-gradient(180deg, #2a2f5e 0%, #6b5a8e 38%, #d48d98 72%, #ffc79a 100%);
 }
+.stage[data-sky="fiesta"] {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'><path d='M0 120 L0 74 L34 56 L60 64 L98 30 L128 50 L156 40 L192 66 L228 34 L260 54 L298 22 L336 58 L364 48 L400 66 L400 120 Z' fill='%23231a36'/><path d='M0 120 L0 104 L14 104 L14 96 L30 96 L30 101 L52 101 L52 92 L60 88 L68 92 L68 102 L92 102 L92 97 L118 97 L118 104 L140 104 L140 94 L158 94 L158 100 L184 100 L184 90 L190 84 L196 90 L196 103 L222 103 L222 95 L248 95 L248 102 L276 102 L276 93 L300 93 L300 100 L326 100 L326 96 L348 96 L348 104 L372 104 L372 98 L400 98 L400 120 Z' fill='%23140f22'/><g fill='%23ffc46b' opacity='.85'><rect x='20' y='99' width='2' height='2'/><rect x='57' y='95' width='2' height='2'/><rect x='99' y='100' width='2' height='2'/><rect x='146' y='97' width='2' height='2'/><rect x='189' y='93' width='2' height='2'/><rect x='231' y='98' width='2' height='2'/><rect x='286' y='96' width='2' height='2'/><rect x='334' y='99' width='2' height='2'/><rect x='381' y='101' width='2' height='2'/></g></svg>") bottom / 100% 30% no-repeat,
+    radial-gradient(ellipse 70% 22% at 50% 100%, rgba(255,150,80,.55), transparent 70%),
+    radial-gradient(1px 1px at 9% 14%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1px 1px at 27% 6%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1.5px 1.5px at 47% 18%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1px 1px at 73% 9%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1px 1px at 94% 20%, rgba(255,255,255,.5), transparent 60%),
+    linear-gradient(180deg, #120c2a 0%, #2b1d4c 45%, #6a3156 78%, #b4554e 100%);
+}
+/* Vía Blanca: reflectores que barren el cielo y fuegos artificiales */
+.stage[data-sky="fiesta"] { isolation: isolate; }
+.stage[data-sky="fiesta"]::before, .stage[data-sky="fiesta"]::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.stage[data-sky="fiesta"]::before {
+  left: -10%; right: -10%; bottom: 10%; height: 90%;
+  background:
+    linear-gradient(var(--sa, 12deg), transparent 47.5%, rgba(255,246,210,.16) 49.5%, rgba(255,246,210,.22) 50%, rgba(255,246,210,.16) 50.5%, transparent 52.5%) 0 0 / 50% 100% no-repeat,
+    linear-gradient(calc(-1 * var(--sa, 12deg)), transparent 47.5%, rgba(220,235,255,.14) 49.5%, rgba(220,235,255,.2) 50%, rgba(220,235,255,.14) 50.5%, transparent 52.5%) 100% 0 / 50% 100% no-repeat;
+  animation: sweep 9s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+.stage[data-sky="fiesta"]::after {
+  inset: 0 0 45% 0;
+  background:
+    radial-gradient(circle at 22% 26%, rgba(255,214,120,.9) 0 2px, transparent 3px) ,
+    repeating-conic-gradient(from 0deg at 22% 26%, rgba(255,200,110,.55) 0 2deg, transparent 2deg 18deg),
+    repeating-conic-gradient(from 9deg at 74% 18%, rgba(255,120,170,.5) 0 2deg, transparent 2deg 20deg);
+  -webkit-mask: radial-gradient(circle at 22% 26%, #000 0 7%, transparent 9.5%), radial-gradient(circle at 74% 18%, #000 0 6%, transparent 8.5%);
+  mask: radial-gradient(circle at 22% 26%, #000 0 7%, transparent 9.5%), radial-gradient(circle at 74% 18%, #000 0 6%, transparent 8.5%);
+  animation: burst 4.2s ease-out infinite;
+  mix-blend-mode: screen;
+}
+@property --sa { syntax: '<angle>'; inherits: false; initial-value: 12deg; }
+@keyframes sweep { from { --sa: -18deg; } to { --sa: 26deg; } }
+@keyframes burst { 0%, 8% { opacity: 0; transform: scale(.4); } 14% { opacity: 1; } 40% { opacity: .55; transform: scale(1); } 60%, 100% { opacity: 0; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .stage[data-sky="fiesta"]::before, .stage[data-sky="fiesta"]::after { animation: none; } .stage[data-sky="fiesta"]::after { opacity: .5; } }
 canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
 /* ---------- etiqueta del nivel y sello ---------- */
@@ -155,6 +192,12 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .db svg { width: 21px; height: 21px; stroke: var(--gold-hi); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .db .lb { font-family: var(--label); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .db:hover .ic { background: rgba(216,178,94,.12); }
+/* con seis botones en un celular angosto: íconos y letras más chicos para que no se pisen */
+@media (max-width: 440px) {
+  .db .lb { letter-spacing: .02em; white-space: nowrap; font-size: 9.5px; }
+  .dock:has(> .db:not([hidden]):nth-of-type(6)) .db .ic { width: 40px; height: 40px; }
+  .dock:has(> .db:not([hidden]):nth-of-type(6)) { gap: 1px; padding-left: 4px; padding-right: 4px; width: calc(100% - 20px); }
+}
 .db:active .ic { transform: scale(.94); }
 .db:disabled { opacity: .32; cursor: default; }
 .db.gold .ic { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: transparent; }
@@ -251,6 +294,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .db.stone .cnt { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--gold-hi, #f1d07a); color: #2b2117; font: 700 11px/18px var(--label, sans-serif); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .db.stone.on .ic { background: rgba(241,208,122,.25); box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset; }
 .db.stone:disabled .cnt { opacity: .5; }
+.db.stay.glow .ic { box-shadow: 0 0 0 2px var(--gold-hi, #f1d07a) inset, 0 0 14px rgba(241,208,122,.6); }
 
 /* postal del lugar */
 .postal {
@@ -414,6 +458,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
       <button class="db" id="bRestart"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="lb">Reiniciar</span></button>
       <button class="db gold" id="bHint"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span><span class="lb">Pista</span></button>
       <button class="db stone" id="bStone" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 15c0-4 3-8 7-8 3.5 0 7 2.6 7 6.5 0 3-2.6 5.5-7 5.5-4.4 0-7-1.4-7-4z"/><path d="M9 11.5c1-.8 2-1.2 3.2-1.2"/></svg><b class="cnt" id="stoneN">0</b></span><span class="lb">Piedra</span></button>
+      <button class="db stay" id="bStay" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9v6M14 9v6"/></svg></span><span class="lb">Quedarse</span></button>
       <button class="db" id="bMap" aria-pressed="false" hidden><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg></span><span class="lb">Mapa</span></button>
       <button class="db" id="bLevels"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="1.5"/></svg></span><span class="lb">Ruta</span></button>
     </nav>
@@ -544,8 +589,10 @@ function parseLevel(L) {
     if (e.t === 'dog') return { id, t: 'dog', pos: K(...e.at), home: K(...e.at), leash: e.leash === undefined ? 2 : e.leash, smell: e.smell || 2, face: e.face || 'S', alive: true };
     if (e.t === 'sentry') {
       // con "turn", el vigía gira cada turno siguiendo esa lista de direcciones (guarda que gira)
-      if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true }; }
-      return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true };
+      // con "tower", es un reflector en una torre: no se lo puede sacar y no se puede pasar por su punto
+      const tw = e.tower ? { tower: true } : {};
+      if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true, ...tw }; }
+      return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true, ...tw };
     }
     const route = e.route.map(p => K(...p));
     for (let i = 0; i < route.length - 1; i++)
@@ -576,10 +623,21 @@ function parseLevel(L) {
   });
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const period = [...trains.map(t => t.every), ...doors.map(d => d.every), ...lights.filter(l => l.every).map(l => l.every)].reduce((a, b) => a * b / gcd(a, b), 1);
-  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, period, throwRange: L.throwRange || 3 };
+  // Carros alegóricos: avanzan un punto por turno por su recorrido y te llevan si estás arriba; arriba no te ven
+  const floats = (L.floats || []).map(f => {
+    const route = f.route.map(p => K(...p));
+    for (let i = 0; i < route.length - 1; i++) if (!adj.get(route[i]).has(route[i + 1])) throw new Error(L.name + ': recorrido de carro roto');
+    return { route, loop: !!f.loop };
+  });
+  const fl = (L.floats || []).map((f, i) => {
+    const ri = f.start || 0; let rdir = f.dir || 1;
+    if (!f.loop && (ri + rdir < 0 || ri + rdir >= floats[i].route.length)) rdir = -rdir;
+    return { ri, rdir };
+  });
+  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3 };
   const crates = (L.crates || []).map(c => K(...c)).sort();
   const items = (L.stones || []).map(c => K(...c)).sort();
-  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0 };
+  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl };
   return lv;
 }
 
@@ -592,6 +650,9 @@ function trainPasses(tr, t) { return t > 0 && (t + tr.phase) % tr.every === 0; }
 function trainIn(tr, t) { const r = (t + tr.phase) % tr.every; return r === 0 ? tr.every : tr.every - r; }
 
 // Faros: ¿está prendido en el turno t? ¿Qué puntos ilumina?
+// Carros: dónde está cada uno y si el jugador va arriba de alguno
+function floatPos(lv, s, i) { return lv.floats[i].route[s.fl[i].ri]; }
+function onFloat(lv, s, p = s.p) { return (lv.floats || []).some((f, i) => floatPos(lv, s, i) === p); }
 function lightOn(l, t) { return !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on; }
 function litNodes(lv, l, t, s) {
   if (!lightOn(l, t)) return [];
@@ -623,6 +684,7 @@ function throwTargets(lv, s) {
 // Acciones posibles: moverse a un vecino, o tirar una piedra ("T:x,y")
 function actions(lv, s) {
   const a = [...lv.adj.get(s.p)];
+  if (lv.floats && lv.floats.length && onFloat(lv, s)) a.push('W');   // arriba de un carro podés quedarte quieto
   for (const k of throwTargets(lv, s)) a.push('T:' + k);
   return a;
 }
@@ -703,10 +765,11 @@ function advance(e) {
 function step(lv, s, to) {
   if (s.over) return null;
   const crates0 = s.crates || [];
-  let throwAt = null;
-  if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
+  let throwAt = null, stay = false;
+  if (to === 'W') { if (!lv.floats.length || !onFloat(lv, s)) return null; stay = true; to = s.p; }
+  else if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
   else if (!canPass(lv, s.p, to, s.moves)) return null;
-  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0 };
+  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })) };
   const ev = [];
   if (throwAt) {
     ns.stones--; ev.push({ k: 'throw', from: s.p, at: throwAt });
@@ -717,6 +780,8 @@ function step(lv, s, to) {
       if (e.t === 'sentry' && !e.turn && md > 0 && md <= 2) { e.face = dirToward(e.pos, throwAt); ev.push({ k: 'alert', id: e.id }); }
       if (e.t === 'dog' && md <= 3) { e.lure = throwAt; ev.push({ k: 'alert', id: e.id }); }
     }
+  } else if (stay) {
+    ev.push({ k: 'stay', at: s.p });
   } else {
     ev.push({ k: 'pmove', from: s.p, to });
     // empujar un cajón
@@ -730,7 +795,8 @@ function step(lv, s, to) {
     }
     if (ns.items.includes(to)) { ns.items = ns.items.filter(k => k !== to); ns.stones++; ev.push({ k: 'pick', at: to }); }
   }
-  const hit = !throwAt && ns.en.find(e => e.alive && e.pos === to);
+  const hit = !throwAt && !stay && ns.en.find(e => e.alive && e.pos === to);
+  if (hit && hit.tower) return null;   // la torre del reflector no se puede pisar
   if (hit && hit.t === 'dog') {   // a un perro no se lo agarra: muerde
     ns.p = s.p; ev[0].blocked = true; ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
   }
@@ -742,6 +808,23 @@ function step(lv, s, to) {
     hit.alive = false; ev.push({ k: 'takedown', id: hit.id, from: s.p });
   }
   if (to === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  // los carros avanzan (y te llevan si vas arriba)
+  for (let i = 0; i < lv.floats.length; i++) {
+    const F = lv.floats[i], st = ns.fl[i], from = F.route[st.ri];
+    let ni = st.ri + st.rdir, nd = st.rdir;
+    if (F.loop) ni = (ni + F.route.length) % F.route.length;
+    else if (ni < 0 || ni >= F.route.length) { nd = -nd; ni = st.ri + nd; }
+    const nxt = F.route[ni];
+    const carried = ns.p === from;
+    // el carro frena si adelante hay otro carro, un guardia, un cajón o el jugador a pie
+    const busy = ns.fl.some((o, j) => j !== i && lv.floats[j].route[o.ri] === nxt) || ns.en.some(e => e.alive && e.pos === nxt) || ns.crates.includes(nxt) || (!carried && ns.p === nxt);
+    if (busy) { ev.push({ k: 'fwait', i }); continue; }
+    st.ri = ni; st.rdir = nd;
+    ev.push({ k: 'float', i, from, to: nxt, carried });
+    if (carried) ns.p = nxt;
+  }
+  if (lv.floats.length && ns.p === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  const hidden = lv.floats.length > 0 && onFloat(lv, ns);
   for (const e of ns.en) {
     if (!e.alive) continue;
     if (e.t === 'dog') {
@@ -768,9 +851,9 @@ function step(lv, s, to) {
     }
     if (e.turn) { e.ti = (e.ti + 1) % e.turn.length; e.face = e.turn[e.ti]; ev.push({ k: 'eturn', id: e.id }); }
     const f = facing(lv, e);
-    if (sight(lv, e, ns.moves, ns).includes(ns.p)) { ns.over = 'caught'; ns.by = e.id; ev.push({ k: 'caught', id: e.id, lunge: true }); return { s: ns, ev }; }
+    if (!hidden && sight(lv, e, ns.moves, ns).includes(ns.p)) { ns.over = 'caught'; ns.by = e.id; ev.push({ k: 'caught', id: e.id, lunge: true }); return { s: ns, ev }; }
     if (e.t === 'patrol') {
-      if (ns.crates.includes(f) || ns.en.some(o => o !== e && o.alive && o.pos === f)) { ev.push({ k: 'wait', id: e.id }); continue; }
+      if (ns.crates.includes(f) || ns.en.some(o => o !== e && o.alive && o.pos === f) || (lv.floats.length && onFloat(lv, ns, f))) { ev.push({ k: 'wait', id: e.id }); continue; }
       const from = e.pos; advance(e);
       ev.push({ k: 'emove', id: e.id, from, to: e.pos });
     }
@@ -790,7 +873,7 @@ function step(lv, s, to) {
 }
 
 let PERIOD = 1;
-const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
+const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
 
 // Resolvedor: búsqueda en anchura sobre todos los estados posibles.
 // Devuelve la secuencia más corta de casillas o null si no hay salida.
@@ -822,7 +905,7 @@ function solve(lv, s0, limit = 200000) {
   return { path: null, explored: seen.size };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, K, P, DIRS };
+if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, K, P, DIRS };
 
 const LEVELS = [
   {
@@ -1221,6 +1304,152 @@ const LEVELS = [
       { t: 'sentry', at: [5, 0], face: 'E', range: 3 },
       { t: 'sentry', at: [1, 1], turn: ['E', 'S', 'W', 'N'], ti: 0 },
       { t: 'sentry', at: [4, 0], face: 'E' },
+    ],
+  },
+  {
+    name: 'La calle San Martín',
+    art: 'lugares/sanmartin.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    intro: 'La nota del Zorro lleva a Pedro y Clara al centro. Es la noche de la Vía Blanca: miles de mendocinos esperan los carros de las reinas sobre la calle San Martín. Entre tanta gente, uno pasa desapercibido.',
+    tip: 'Mezclate con la gente: en los puntos con público no te ven, y la vista de los guardias no pasa del otro lado.',
+    theme: 'via', scene: 'sanmartin', sky: 'fiesta', place: 'La calle San Martín',
+    pad: { l: 1.5, r: 1.5, t: 2.4, b: 1.8 },
+    map: [
+      'S-o-b-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-b-o-o',
+      '|   |   |   |',
+      'o-b-o-o-o-b-G',
+    ],
+    enemies: [
+      { t: 'patrol', route: [[0, 1], [1, 1], [2, 1], [3, 1]], start: 1 },
+      { t: 'sentry', at: [4, 2], face: 'W', range: 2 },
+      { t: 'sentry', at: [4, 0], face: 'E' },
+      { t: 'sentry', at: [5, 0], face: 'W', range: 3 },
+    ],
+  },
+  {
+    name: 'Reflectores',
+    art: 'lugares/reflectores.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    tip: 'Los reflectores de las torres giran cada turno e iluminan tres casilleros en línea recta. A una torre no la podés voltear: esperá a que mire para otro lado y pasá.',
+    theme: 'via', scene: 'reflectores', sky: 'fiesta', place: 'La esquina de los reflectores',
+    pad: { l: 1.5, r: 1.5, t: 2.0, b: 1.6 },
+    map: [
+      'S-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-b-o-o-o-b-o',
+      '|   |   |   |',
+      'o-o-o-b-o-o-o',
+      '  |   |   |  ',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'sentry', at: [0, 2], turn: ['N', 'E', 'S', 'W'], ti: 3, range: 3, tower: true },
+      { t: 'sentry', at: [4, 2], turn: ['W', 'N', 'E', 'S'], ti: 3, range: 3, tower: true },
+      { t: 'sentry', at: [2, 1], face: 'N' },
+      { t: 'patrol', route: [[1, 3], [2, 3], [3, 3], [4, 3]], start: 0 },
+    ],
+  },
+  {
+    name: 'El carro alegórico',
+    art: 'lugares/carro.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    tip: 'Los policías vigilan la calle de punta a punta. Subite al carro cuando pase a tu lado: arriba, entre los racimos, no te ven. Con el botón Quedarse (o la barra espaciadora) viajás con el carro.',
+    theme: 'via', scene: 'carro', sky: 'fiesta', place: 'El desfile de los carros',
+    pad: { l: 1.2, r: 1.2, t: 1.8, b: 1.8 },
+    map: [
+      '  S-o-o-o o-o-o  ',
+      '  |   |   |   |  ',
+      'o-o-o-o-o-o-o-o-o',
+      '  |   |   |   |  ',
+      '  o-o-b o-o-b-G  ',
+    ],
+    floats: [{ route: [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1]], start: 0 }],
+    enemies: [
+      { t: 'sentry', at: [0, 1], face: 'E', range: 4 }, { t: 'sentry', at: [8, 1], face: 'W', range: 4 },
+      { t: 'sentry', at: [2, 0], face: 'E' },
+      { t: 'sentry', at: [5, 2], face: 'N', range: 2 },
+      { t: 'patrol', route: [[4, 2], [5, 2], [6, 2]], start: 2 },
+    ],
+  },
+  {
+    name: 'La plaza Independencia',
+    art: 'lugares/plaza.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    tip: 'La fuente del medio tapa la vista. El capataz da vueltas alrededor de la fuente: caminá detrás de él.',
+    theme: 'via', scene: 'plaza', sky: 'fiesta', place: 'La plaza Independencia',
+    pad: { l: 1.5, r: 1.5, t: 1.6, b: 1.6 },
+    map: [
+      'S-o-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-b-o',
+      '|   |   |   |',
+      'o-o-o   o-o-o',
+      '|   |   |   |',
+      'o-b-o-o-o-o-o',
+      '|   |   |   |',
+      'o-o-o-o-o-o-G',
+    ],
+    enemies: [
+      { t: 'patrol', range: 2, route: [[2, 1], [3, 1], [4, 1], [4, 2], [4, 3], [3, 3], [2, 3], [2, 2]], loop: true, start: 7 },
+      { t: 'sentry', at: [2, 4], turn: ['E', 'S', 'W', 'N'], ti: 3, range: 3, tower: true },
+      { t: 'sentry', at: [2, 3], face: 'N', range: 3 },
+      { t: 'sentry', at: [4, 4], face: 'W' },
+    ],
+  },
+  {
+    name: 'Entre carros',
+    art: 'lugares/entrecarros.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    tip: 'Dos carros van en sentido contrario. Subite a uno y, cuando el otro quede al lado, saltá. Las dos calles están vigiladas.',
+    theme: 'via', scene: 'entrecarros', sky: 'fiesta', place: 'Entre los carros',
+    pad: { l: 1.2, r: 1.2, t: 1.8, b: 1.8 },
+    map: [
+      '  S-o-o   o-o-o  ',
+      '  |   |   |   |  ',
+      'o-o-o-o-o-o-o-o-o',
+      '  |   |   |   |  ',
+      'o-o-o-o-o-o-o-o-o',
+      '  |   |   |   |  ',
+      '  o-o-b o-b-o-G  ',
+    ],
+    floats: [
+      { route: [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1]], start: 0 },
+      { route: [[1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2]], start: 4, dir: -1 },
+    ],
+    enemies: [
+      { t: 'sentry', at: [0, 1], face: 'E', range: 4 }, { t: 'sentry', at: [8, 1], face: 'W', range: 4 }, { t: 'sentry', at: [0, 2], face: 'E', range: 4 }, { t: 'sentry', at: [8, 2], face: 'W', range: 4 },
+      { t: 'sentry', at: [7, 0], face: 'W' },
+      { t: 'sentry', at: [2, 0], face: 'E', range: 2 },
+      { t: 'patrol', route: [[4, 3], [5, 3], [6, 3]], start: 0 },
+    ],
+  },
+  {
+    name: 'La reina del carro',
+    art: 'lugares/reina.jpg',
+    chapter: 'Capítulo 4 · La Vía Blanca',
+    tip: 'El carro de la Reina viene por la calle con la corona escondida entre las flores. Usá todo: la gente, el carro y los momentos en que el reflector mira para otro lado.',
+    outro: 'En el carro de la Reina, entre racimos de cartón, brilla la corona. Pedro y Clara la tienen en la mano… y el Zorro Funes aparece entre la multitud. Se lleva la corona y, como rehén, a {otro}. “Los espero en el Teatro Griego”, grita, mientras su camioneta sube hacia el Parque.',
+    outroTitle: 'El Zorro se lleva la corona',
+    theme: 'via', scene: 'reina', sky: 'fiesta', place: 'El carro de la Reina',
+    pad: { l: 1.2, r: 1.6, t: 1.8, b: 1.8 },
+    finale: { zorro: [8.0, 3.35], face: 'W' },
+    map: [
+      '  S-o-b-o o-o-o  ',
+      '  |   |   |   |  ',
+      'o-o-o-o-o-o-o-o-o',
+      '  |   |   |   |  ',
+      '  o-b-o-o-o-b-o  ',
+      '  |   |   |   |  ',
+      '  o-o-o   o-o-G  ',
+    ],
+    floats: [{ route: [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1]], start: 6, dir: -1, queen: true }],
+    enemies: [
+      { t: 'sentry', at: [0, 1], face: 'E', range: 4 }, { t: 'sentry', at: [8, 1], face: 'W', range: 4 },
+      { t: 'sentry', at: [7, 2], turn: ['E', 'S', 'W', 'N'], ti: 0, range: 3, tower: true },
+      { t: 'patrol', route: [[1, 2], [2, 2], [3, 2], [4, 2]], range: 2, start: 1 },
+      { t: 'sentry', at: [5, 2], face: 'N' },
     ],
   },
 ];
@@ -2738,6 +2967,8 @@ const TREN = (() => {
 
     // ===== CAPÍTULO 3: LA PLAYA DE CAMIONES =====
     if (LVD.theme === 'playa') buildPlaya(scene, board, toW, LV, LVD, box, add, api);
+    // ===== CAPÍTULO 4: LA VÍA BLANCA =====
+    if (LVD.theme === 'via') buildVia(scene, board, toW, LV, LVD, box, add, api);
 
     // los trenes de paso: se arman una vez y se esconden hasta que pasan
     api.trains.forEach((tr, i) => {
@@ -2884,7 +3115,183 @@ const TREN = (() => {
     if (LVD.sky === 'noche' || LVD.sky === 'anochecer') { pl(1.5, 1.5); pl(4.5, 2.0); }
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile };
+
+  // ---------- piezas del capítulo 4: la Vía Blanca ----------
+  // Baldosas de vereda (las "vainillas" mendocinas) dibujadas en un canvas
+  let TEX_VEREDA = null, TEX_ASFALTO = null, TEX_HAZ = null;
+  function veredaTex() {
+    if (TEX_VEREDA) return TEX_VEREDA;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#8c8173'; x.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      const v = 128 + ((i * 7 + j * 13) % 5) * 6;
+      x.fillStyle = `rgb(${v},${v - 10},${v - 24})`; x.fillRect(i * 32 + 1.5, j * 32 + 1.5, 29, 29);
+      x.fillStyle = 'rgba(0,0,0,.08)'; for (let k = 0; k < 9; k++) x.fillRect(i * 32 + 4 + (k % 3) * 9, j * 32 + 4 + Math.floor(k / 3) * 9, 4, 4);
+    }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; TEX_VEREDA = t; return t;
+  }
+  function asfaltoTex() {
+    if (TEX_ASFALTO) return TEX_ASFALTO;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+    x.fillStyle = '#3a3640'; x.fillRect(0, 0, 128, 128);
+    let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { const v = 40 + R() * 40; x.fillStyle = `rgba(${v + 10},${v + 6},${v + 14},.6)`; x.fillRect(R() * 128, R() * 128, 1.5, 1.5); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; TEX_ASFALTO = t; return t;
+  }
+  function hazTex() {   // haz del reflector sobre el piso: fuerte cerca, se apaga lejos
+    if (TEX_HAZ) return TEX_HAZ;
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const x = cv.getContext('2d');
+    const g = x.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(235,244,255,.85)'); g.addColorStop(0.75, 'rgba(225,238,255,.4)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+    const v = x.createLinearGradient(0, 0, 64, 0); v.addColorStop(0, 'rgba(0,0,0,1)'); v.addColorStop(0.35, 'rgba(0,0,0,0)'); v.addColorStop(0.65, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,1)');
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = v; x.fillRect(0, 0, 64, 256);
+    TEX_HAZ = new THREE.CanvasTexture(cv); return TEX_HAZ;
+  }
+  const FLOAT_Y = 0.34;   // altura de la plataforma del carro: ahí se para el personaje
+  // Carro alegórico (el de la Reina tiene trono y más flores)
+  function floatMesh(queen) {
+    const g = piece(queen ? 'carro_reina' : 'carro', { s: 1.0 }, () => {
+      const f = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 1.3), mat(0xf1ead8)); b.position.y = 0.17; f.add(b);
+      const sk = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.16, 1.34), mat(queen ? 0x7a1f36 : 0x3f6a4a)); sk.position.y = 0.08; f.add(sk);
+      return shadow(f);
+    });
+    const l = new THREE.PointLight(queen ? 0xffd890 : 0xffc880, 0.9, 4.5, 2); l.position.set(0, 1.4, 0.4); g.add(l);
+    return g;
+  }
+  // Público en un punto de escondite: dos grupos de gente en las esquinas de atrás y uno chico adelante
+  function crowdSpot(board, p) {
+    [[-0.6, -0.68, 0.2, 0.78], [0.68, -0.6, -0.5, 0.74], [-0.7, 0.62, 2.6, 0.6]].forEach(([dx, dz, r, sc], i) => {
+      const g = piece('gente', { s: sc }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.1 * sc, 10), mat([0x8a2846, 0x4f7a9a, 0xc9a33a][i])); m.position.y = 0.55 * sc; return shadow(m); });
+      g.position.set(p.x + dx, p.y, p.z + dz); g.rotation.y = r; board.add(g);
+    });
+  }
+  // Torre con reflector. El haz sale de la lente (mira a +Z) y se estira hasta donde ve.
+  function reflectorTower() {
+    const g = new THREE.Group();
+    g.add(piece('reflector', { s: 1.0 }, () => {
+      const t = new THREE.Group();
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.8, 8), mat(0x4a4c55, { metalness: 0.4 })); post.position.y = 0.9; t.add(post);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.36, 16), mat(0x2c2e35, { metalness: 0.5 })); head.rotation.x = Math.PI / 2; head.position.y = 1.85; t.add(head);
+      return shadow(t);
+    }));
+    const lens = new THREE.Vector3(0, 1.86, 0.26);
+    const bright = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20), new THREE.MeshBasicMaterial({ color: 0xf4f8ff }));
+    bright.position.copy(lens); bright.position.z += 0.01; g.add(bright);
+    const coneGeo = new THREE.CylinderGeometry(0.85, 0.16, 1, 24, 1, true); coneGeo.translate(0, 0.5, 0);
+    const coneM = new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const cone = new THREE.Mesh(coneGeo, coneM); cone.position.copy(lens); g.add(cone);
+    const floorM = new THREE.MeshBasicMaterial({ map: hazTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1), floorM); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.075; g.add(floor);
+    const spot = new THREE.SpotLight(0xe6efff, 1.5, 12, 0.32, 0.5, 1.2); spot.position.copy(lens); g.add(spot, spot.target);
+    const Yv = new THREE.Vector3(0, 1, 0);
+    g.userData.setBeam = (n, SP) => {
+      const L = Math.max(1.1, n * SP + 0.45), far = new THREE.Vector3(0, 0.05, 0.35 + L * 0.82);
+      const d = far.clone().sub(lens), len = d.length(); d.normalize();
+      cone.scale.set(Math.max(0.6, n * 0.45), len, Math.max(0.6, n * 0.45)); cone.quaternion.setFromUnitVectors(Yv, d);
+      floor.scale.set(1, L, 1); floor.position.z = 0.35 + L / 2;
+      spot.target.position.copy(far);
+    };
+    g.userData.setBeam(3, 2);
+    return g;
+  }
+  // Guirnalda de foquitos de colores colgando entre dos puntos (catenaria)
+  function garland(board, a, b, sag = 0.45, n = 14) {
+    const cols = [0xffd36b, 0xff7a6b, 0x7fd3ff, 0xa8f08a, 0xff9ad8];
+    const geo = new THREE.SphereGeometry(0.055, 8, 6);
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const u = i / 24, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag; pts.push(p); }
+    const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1f })); board.add(wire);
+    for (let i = 1; i < n; i++) {
+      const u = i / n, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag + 0.05;
+      const c = cols[i % cols.length], m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 }));
+      m.position.copy(p); board.add(m);
+    }
+  }
+
+  function buildVia(scene, board, toW, LV, LVD, box, add, api) {
+    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
+    const a0 = W(bx0, by0), a1 = W(bx1, by1), wW = a1.x - a0.x, wD = a1.z - a0.z;
+    let sd = (LVD.name.length * 97) % 2147483647 || 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    // vereda de baldosas en toda la maqueta
+    const vt = veredaTex().clone(); vt.needsUpdate = true; vt.repeat.set(wW / 1.2, wD / 1.2);
+    const ver = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, wD - 0.12), mat(0xffffff, { map: vt, roughness: 0.92 }));
+    ver.rotation.x = -Math.PI / 2; ver.position.set((a0.x + a1.x) / 2, 0.006, (a0.z + a1.z) / 2); ver.receiveShadow = true; board.add(ver);
+    // la calle del desfile: asfalto, cordones y las líneas blancas de la Vía Blanca
+    const rows = { sanmartin: [1], reflectores: [3], carro: [1], entrecarros: [1, 2], reina: [1] }[scene] || [];
+    if (rows.length) {
+      const y0 = Math.min(...rows) - 0.5, y1 = Math.max(...rows) + 0.5, z0 = W(0, y0).z, z1 = W(0, y1).z;
+      const at = asfaltoTex().clone(); at.needsUpdate = true; at.repeat.set(wW / 2, (z1 - z0) / 2);
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, z1 - z0), mat(0xffffff, { map: at, roughness: 0.96 }));
+      st.rotation.x = -Math.PI / 2; st.position.set((a0.x + a1.x) / 2, 0.01, (z0 + z1) / 2); st.receiveShadow = true; board.add(st);
+      const curb = mat(0xc4bcab, { roughness: 0.8 }), white = mat(0xf2efe6, { roughness: 0.6, emissive: 0x333028, emissiveIntensity: 0.4 });
+      [z0, z1].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.12, 0.07, 0.14), curb); c.position.set((a0.x + a1.x) / 2, 0.035, z); c.receiveShadow = true; board.add(c); });
+      [z0 + 0.22, z1 - 0.22].forEach(z => { const l = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.4, 0.07), white); l.rotation.x = -Math.PI / 2; l.position.set((a0.x + a1.x) / 2, 0.014, z); board.add(l); });
+      for (let x = a0.x + 0.6; x < a1.x - 0.6; x += 1.1) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.06), white); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.014, (z0 + z1) / 2); board.add(d); }
+    }
+    // fachadas al fondo (lado de atrás) y sobre el costado izquierdo
+    const FA = [['fachada_a', 4.1], ['fachada_b', 3.3], ['fachada_c', 3.7]];
+    const fs = 0.92;
+    let x = a0.x + 0.15, k = scene.length % 3;
+    while (x < a1.x - 1.2) {
+      const [n, w] = FA[k++ % 3], ww = w * fs;
+      const f = piece(n, { s: fs }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 3.0, 0.7), mat([0xc99a5b, 0xc98b86, 0x8fb2c0][k % 3])); m.position.y = 1.5; return shadow(m); });
+      f.position.set(Math.min(x + ww / 2, a1.x - ww / 2 - 0.1), 0, a0.z + 0.55); board.add(f);
+      x += ww + 0.04;
+    }
+    let z = a0.z + 0.55 + 2.2; k = 1;
+    while (z < a1.z - 1.6) {
+      const [n, w] = FA[k++ % 3], ww = w * fs;
+      const f = piece(n, { s: fs }, null); f.position.set(a0.x + 0.55, 0, z + ww / 2); f.rotation.y = Math.PI / 2; board.add(f);
+      z += ww + 0.04;
+    }
+    // plátanos y farolas en la vereda de atrás, con guirnaldas entre farola y farola
+    const backZ = (gy) => W(0, gy).z;
+    const treeY = by0 + (LVD.pad ? LVD.pad.t : 1.5) * 0.62;
+    const lampXs = [];
+    for (let gx = Math.ceil(bx0 + 0.6) - 0.5; gx < bx1 - 0.4; gx += 2) {
+      const t = add(piece('platano', { h: 2.6 + R() * 0.5 }, () => P.bush(1.2)), gx, treeY, R() * 6);
+      if (scene !== 'plaza') lampXs.push(gx + 1);
+    }
+    const lampY = by1 - 0.3, lampRow = [];
+    for (let gx = bx0 + 0.9; gx < bx1 - 0.5; gx += 2.6) lampRow.push(gx);
+    lampRow.forEach((gx, i) => {
+      add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, lampY, Math.PI / 2);
+      if (i % 2 === 0) { const l = new THREE.PointLight(0xffc27a, 0.8, 6, 2); const p = W(gx, lampY); l.position.set(p.x, 2.4, p.z); board.add(l); }
+    });
+    // guirnaldas de fachada a fachada sobre la vereda de atrás
+    for (let gx = bx0 + 1; gx < bx1 - 1.2; gx += 2.6) garland(board, W(gx, by0 + 0.4).setY(2.7), W(gx + 2.6, by0 + 0.4).setY(2.7), 0.5);
+    // público detrás de las vallas, adelante (bajo, para no tapar el tablero)
+    if (scene !== 'plaza') {
+      for (let gx = bx0 + 1.7; gx < bx1 - 0.6; gx += 2.6) {
+        add(piece('valla', { s: 0.85 }, null), gx, by1 - 0.5, 0);
+        add(piece('gente', { s: 0.66 + R() * 0.08 }, null), gx + 0.15, by1 - 0.22, Math.PI + (R() - 0.5) * 0.8);
+      }
+    }
+    // gente mirando desde la vereda de atrás
+    for (let gx = bx0 + 1.3; gx < bx1 - 0.6; gx += 2) if (R() < 0.7) add(piece('gente', { s: 0.75 }, null), gx, treeY + 0.45, (R() - 0.5) * 0.9);
+    // tribuna de las autoridades en los niveles de los carros
+    if (scene === 'carro' || scene === 'reina' || scene === 'entrecarros') {
+      add(piece('tribuna', { s: 0.82 }, null), (bx0 + bx1) / 2 + (scene === 'reina' ? 1.5 : -1.2), by0 + 0.95, 0);
+    }
+    // la plaza: fuente en el hueco del medio y canteros de pasto
+    if (scene === 'plaza') {
+      add(piece('fuente', { s: 0.74 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.05, 0.4, 24), mat(0xb3aa98)); m.position.y = 0.2; return shadow(m); }), 3, 2);
+      const grass = mat(0x4f6b3a, { roughness: 1 });
+      for (let gx = 0; gx < 6; gx++) for (let gy = 0; gy < 4; gy++) {
+        if ((gx === 2 || gx === 3) && (gy === 1 || gy === 2)) continue;   // al lado de la fuente
+        if (R() < 0.45) continue;
+        const p = W(gx + 0.5, gy + 0.5), c = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.06, 1.15), grass); c.position.set(p.x, 0.03, p.z); c.receiveShadow = true; board.add(c);
+        if (R() < 0.35) add(P.bush(0.55), gx + 0.5, gy + 0.5);
+      }
+      [[bx0 + 0.5, by1 - 0.6], [bx1 - 0.5, by1 - 0.6], [bx1 - 0.5, 2]].forEach(([gx, gy]) => add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, gy));
+      const l = new THREE.PointLight(0x9fd4ff, 0.9, 6, 2); const pf = W(3, 2); l.position.set(pf.x, 1.6, pf.z); board.add(l);
+    }
+    // luz cálida de la fiesta
+    [[bx0 + 2, 1], [(bx0 + bx1) / 2, 1.5], [bx1 - 2, 1]].forEach(([gx, gy]) => { const p = W(gx, gy), l = new THREE.PointLight(0xff9d6a, 0.55, 9, 2); l.position.set(p.x, 3.2, p.z); board.add(l); });
+  }
+
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, FLOAT_Y };
 })();
 
 // ===== JUEGO: escena 3D, animaciones y controles =====
@@ -2938,6 +3345,7 @@ const M = {
   route: new THREE.MeshBasicMaterial({ color: 0xe5574a, transparent: true, opacity: 0.35, depthWrite: false }),
   reach: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }),
   hint: new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.95, depthWrite: false }),
+  floatRoute: new THREE.MeshBasicMaterial({ color: 0xf1d07a, transparent: true, opacity: 0.55, depthWrite: false }),
   hit: new THREE.MeshBasicMaterial({ visible: false }),
 };
 
@@ -2963,7 +3371,7 @@ tri.moveTo(0, 0.2); tri.lineTo(-0.17, -0.12); tri.lineTo(0.17, -0.12); tri.lineT
 G.arrow = new THREE.ShapeGeometry(tri);
 
 // ---------- Estado de la partida ----------
-let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false;
+let decorTick = null, TDEC = null, crateMeshes = new Map(), itemMeshes = new Map(), throwMode = false, floatMeshes = [];
 let LVD = {}, idx = 0, LV, state, hist = [], busy = false, hintKey = null;
 let charKind = null;
 try { charKind = localStorage.getItem('sigilo-char'); } catch (e) {}
@@ -2976,6 +3384,9 @@ let center = [0, 0], ext = { x0: 0, x1: 0, z0: 0, z1: 0 }, graveCount = 0;
 const hOf = k => (LVD.heights && LVD.heights[k]) || 0;
 const wp = k => { const [x, y] = P(k); return new THREE.Vector3(x * SP - center[0], hOf(k), y * SP - center[1]); };
 const toW = (gx, gy) => new THREE.Vector3(gx * SP - center[0], 0, gy * SP - center[1]);
+// dónde se para el jugador: arriba de la plataforma si hay un carro en ese punto
+const ppos = (s, k) => { const p = wp(k); if (LV.floats.length && onFloat(LV, s, k)) p.y += TREN.FLOAT_Y; return p; };
+const stayOK = () => !!(LV.floats.length && state && !state.over && onFloat(LV, state));
 const angleOf = (dx, dz) => Math.atan2(dx, dz);
 
 function disposeGroup(g) {
@@ -3005,7 +3416,7 @@ function buildLevel(i, opts = {}) {
   center = [(gx0 + gx1) / 2 * SP, (gy0 + gy1) / 2 * SP];
   const w = (gx1 - gx0) * SP, d = (gy1 - gy0) * SP;
   const themed = !!LVD.theme;
-  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
+  ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
 
   // Maqueta
   if (themed) {
@@ -3025,10 +3436,11 @@ function buildLevel(i, opts = {}) {
     luna: { hemi: [0xc4d2ff, 0x2c2a3e, 0.66], sun: [0xc8d8ff, 0.7] },
     alba: { hemi: [0xffd9d2, 0x4a3a52, 0.8], sun: [0xffa58a, 0.95] },
     dia: { hemi: [0xf4ecdc, 0x5a4c3c, 0.74], sun: [0xfff0d4, 1.0] },
+    fiesta: { hemi: [0xe6d2ff, 0x3a2638, 0.66], sun: [0xd6c8ff, 0.5] },
   };
   const sky = LVD.sky || (themed ? 'noche' : 'dia');
   $('#stage').dataset.sky = sky;
-  M.stone.color.set(sky === 'dia' ? 0x9c9282 : sky === 'tarde' ? 0xb1a795 : 0xbdb5a5);   // de día los caminos encandilan
+  M.stone.color.set(sky === 'dia' ? 0x9c9282 : sky === 'tarde' ? 0xb1a795 : sky === 'fiesta' ? 0xa79f92 : 0xbdb5a5);   // de día los caminos encandilan
   const L = SKY[sky];
   if (L) { hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; }
   else { hemi.color.set(0xdde4ff); hemi.groundColor.set(0x3b3044); hemi.intensity = 0.8; sun.color.set(0xfff0d8); sun.intensity = 0.85; }
@@ -3072,11 +3484,13 @@ function buildLevel(i, opts = {}) {
   if (LVD.theme === 'bodega') DECOR.bodega(board, toW, SP);
   if (LVD.theme === 'finca') DECOR.finca(board, toW, SP, LV, [gx0, gy0, gx1, gy1], LVD.extra);
   if (LVD.theme === 'anden') decorTick = DECOR.anden(board, toW, SP).update;
-  if (LVD.theme === 'tren' || LVD.theme === 'playa') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
+  if (LVD.theme === 'tren' || LVD.theme === 'playa' || LVD.theme === 'via') { TDEC = TREN.build(LVD.scene, board, toW, SP, LV, LVD, [gx0, gy0, gx1, gy1]); decorTick = TDEC.update; }
   // cajones que se empujan y piedras para juntar
   crateMeshes = new Map(); itemMeshes = new Map(); throwMode = false;
   for (const k of state.crates) { const c = TREN.crateMesh(); c.position.copy(wp(k)); c.rotation.y = (P(k)[0] * 7 + P(k)[1] * 3) % 4 * 0.06; board.add(c); crateMeshes.set(k, c); }
   for (const k of state.items) { const st = TREN.stonePile(); st.position.copy(wp(k)); board.add(st); itemMeshes.set(k, st); }
+  // carros alegóricos
+  floatMeshes = LV.floats.map((f, i) => { const m = TREN.floatMesh(!!(LVD.floats[i] && LVD.floats[i].queen)); board.add(m); return m; });
   updateStoneBtn();
   player = CHARS.build(charKind || 'pedro');
   player.scale.setScalar(FIG);
@@ -3084,9 +3498,14 @@ function buildLevel(i, opts = {}) {
   board.add(player);
   $('.legend .me').style.background = '#' + new THREE.Color(chOf(player).color).getHexString();
   const kindOf = e => e.t === 'dog' ? 'perro' : e.t !== 'sentry' ? 'sereno' : e.turn ? (CHARS.has('vigia') ? 'vigia' : 'guarda') : (e.range || 1) === 1 ? 'vigia' : 'sereno';
-  enemyMeshes = state.en.map(e => { const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m; });
-  // barricas en los puntos que sirven de escondite
-  for (const k of LV.cover) DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
+  enemyMeshes = state.en.map(e => {
+    if (e.tower) {   // torre con reflector: no es un personaje, gira con el haz
+      const t = TREN.reflectorTower(); t.userData.ch = { kind: 'reflector', mode: 'idle', name: 'el reflector', tower: true }; board.add(t); return t;
+    }
+    const m = CHARS.build(kindOf(e)); m.scale.setScalar(FIG); board.add(m); return m;
+  });
+  // escondites: barricas, bancos y valijas o, en la Vía Blanca, el público
+  for (const k of LV.cover) if (LVD.theme === 'via') TREN.crowdSpot(board, wp(k)); else DECOR.coverSpot(board, wp(k), LVD.theme === 'tren' ? 'tren' : null);
 
   // Sol y sombras según el tamaño del tablero
   const R = Math.max(w, d);
@@ -3122,8 +3541,9 @@ function buildLevel(i, opts = {}) {
 // Coloca todo según el estado, sin animar (para deshacer y reiniciar)
 function snap() {
   graveCount = 0;
-  player.position.copy(wp(state.p));
+  player.position.copy(ppos(state, state.p));
   player.quaternion.setFromAxisAngle(Y, player.userData.face || 0);
+  floatMeshes.forEach((m, i) => { m.position.copy(wp(floatPos(LV, state, i))); m.rotation.y = state.fl[i].rdir > 0 ? 0 : Math.PI; });
   chOf(player).mode = state.over === 'won' ? 'cheer' : 'idle';
   finaleMood();
   state.en.forEach((e, i) => {
@@ -3154,6 +3574,7 @@ function snap() {
     tipQuat(player, b.clone().sub(a).normalize(), 1, player.quaternion.clone());
   }
   if (TDEC) TDEC.setDoors(state.moves, false, tween);
+  updateStayBtn();
   drawMarkers();
 }
 
@@ -3253,6 +3674,7 @@ function drawMarkers() {
       continue;
     }
     const f = facing(LV, e), a = wp(e.pos);
+    if (e.tower) { const tm = enemyMeshes[state.en.indexOf(e)]; tm && tm.userData.setBeam && tm.userData.setBeam(f ? sight(LV, e, state.moves, state).length : 0, SP); }
     const nf = nextFacing(LV, e);
     if (nf && nf !== f) {
       const c = wp(nf);
@@ -3293,6 +3715,17 @@ function drawMarkers() {
     const [x, y] = P(l.beam[0]), p = wp(l.beam[0]);
     const sp = badge(String(n), on ? '#e5574a' : '#efe3c8', on ? '#fff' : '#2b2117', on ? 'apaga' : 'prende'); sp.position.set(p.x, 1.25, p.z); markers.add(sp);
   });
+  // carros: su recorrido en puntos dorados y una flecha hacia dónde va
+  LV.floats.forEach((F, i) => {
+    const st = state.fl[i], cur = F.route[st.ri];
+    for (const k of F.route) if (k !== cur) flat(G.dot, M.floatRoute, wp(k), 0.085);
+    let ni = st.ri + st.rdir; if (F.loop) ni = (ni + F.route.length) % F.route.length; else if (ni < 0 || ni >= F.route.length) ni = st.ri - st.rdir;
+    const a = wp(cur), b = wp(F.route[ni]), g = new THREE.Group(), tr = new THREE.Mesh(G.arrow, M.floatRoute);
+    tr.rotation.x = -Math.PI / 2; g.add(tr); g.rotation.y = Math.atan2(-(b.x - a.x), -(b.z - a.z)); g.scale.setScalar(1.3);
+    g.position.set(a.x + (b.x - a.x) * 0.5, 0.1, a.z + (b.z - a.z) * 0.5); markers.add(g);
+  });
+  // arriba del carro: tocar tu propio punto es quedarte
+  if (stayOK() && !busy) { const r = flat(G.ring, hintKey === 'W' ? M.hint : M.reach, ppos(state, state.p), 0.04); r.userData.pulse = true; if (hintKey === 'W') r.userData.hint = true; r.scale.setScalar(1.25); }
   // tirar una piedra: los puntos a los que llega
   if (throwMode && !state.over && !busy) for (const k of throwTargets(LV, state)) {
     const r = flat(G.ring, M.hint, wp(k), 0.12); r.scale.setScalar(0.85);
@@ -3386,7 +3819,8 @@ async function playTurn(prev, r) {
   const pc = chOf(player);
   const th = ev.find(e => e.k === 'throw');
   const pm = ev.find(e => e.k === 'pmove') || { from: prev.p, to: prev.p };
-  const from = wp(pm.from), to = wp(pm.to);
+  const stay = ev.find(e => e.k === 'stay');
+  const from = ppos(prev, pm.from), to = ppos(prev, pm.to);
   const dir = th ? new THREE.Vector3(0, 0, 1) : to.clone().sub(from).normalize();
   const push = ev.find(e => e.k === 'push'), pick = ev.find(e => e.k === 'pick');
   if (th) {
@@ -3421,7 +3855,7 @@ async function playTurn(prev, r) {
     pc.mode = 'push';
     await Promise.all([walkTo(player, from, to, 560), tween(560, u => { cm && cm.position.lerpVectors(c0, c1, smooth(u)); })]);
     pc.mode = 'idle';
-  } else if (!th) await walkTo(player, from, to);
+  } else if (!th && !stay) await walkTo(player, from, to);
   if (pick) {   // junta la piedra
     const m = itemMeshes.get(pick.at), p0 = m.position.clone();
     await tween(300, u => { m.position.y = p0.y + Math.sin(Math.PI * u) * 0.6 + u * 0.4; m.scale.setScalar(1 - u); });
@@ -3436,8 +3870,19 @@ async function playTurn(prev, r) {
   const caught = ev.find(e => e.k === 'caught');
   // movimientos de patrulleros
   const moves = ev.filter(e => e.k === 'emove');
-  if (moves.length) {
-    await Promise.all(moves.map(mv => walkTo(enemyMeshes[mv.id], wp(mv.from), wp(mv.to), 420)));
+  // los carros avanzan (con el jugador arriba, si va en uno) mientras caminan los serenos
+  const fmoves = ev.filter(e => e.k === 'float');
+  const floatRun = fmoves.map(fm => {
+    const m = floatMeshes[fm.i], a = wp(fm.from), b = wp(fm.to), ry = b.x >= a.x ? 0 : Math.PI;
+    const r0 = m.rotation.y; let dr = ry - r0; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    if (fm.carried) { pc.mode = 'idle'; }
+    return tween(560, u => {
+      const e = smooth(u); m.position.lerpVectors(a, b, e); m.rotation.y = r0 + dr * Math.min(1, u * 3);
+      if (fm.carried) { player.position.set(m.position.x, a.y + TREN.FLOAT_Y + Math.sin(Math.PI * u * 2) * 0.015, m.position.z); }
+    });
+  });
+  if (moves.length || floatRun.length) {
+    await Promise.all([...moves.map(mv => walkTo(enemyMeshes[mv.id], wp(mv.from), wp(mv.to), 420)), ...floatRun]);
   }
   // todos miran hacia su próximo destino
   await Promise.all(r.s.en.map((e, i) => {
@@ -3468,6 +3913,11 @@ async function playTurn(prev, r) {
     if (e.t === 'dog') {   // el perro muerde
       const dm = enemyMeshes[caught.id]; chOf(dm).mode = 'push'; pc.mode = 'surprised';
       await tween(520, () => {});
+    } else if (e.tower) {   // el reflector encandila: un fogonazo y el personaje se sorprende
+      pc.mode = 'surprised';
+      const tm = enemyMeshes[caught.id], sp = tm.children.find(o => o.isSpotLight), i0 = sp ? sp.intensity : 0;
+      await turnTo(player, angleOf(tm.position.x - player.position.x, tm.position.z - player.position.z), 140);
+      await tween(560, u => { if (sp) sp.intensity = i0 * (1 + Math.sin(Math.PI * u) * 2.5); });
     } else await caughtAnim(enemyMeshes[caught.id], wp(e.pos), wp(r.s.p));
   }
   if (ev.some(e => e.k === 'win')) {
@@ -3483,20 +3933,22 @@ async function tryMove(to) {
   if (busy || state.over) return;
   const r = step(LV, state, to);
   if (!r) {
-    if (state.crates.includes(to)) toast('El cajón no se puede correr para ese lado: algo lo traba.');
+    if (to === 'W') toast('Solo podés quedarte quieto arriba de un carro.');
+    else if (state.en.some(e => e.alive && e.tower && e.pos === to)) toast('A la torre del reflector no se puede subir: rodeala.');
+    else if (state.crates.includes(to)) toast('El cajón no se puede correr para ese lado: algo lo traba.');
     else if (LV.adj.get(state.p).has(to)) toast('La puerta está cerrada. Mirá el número: en esos turnos se abre.');
     return;
   }
   throwMode = false;
   hist.push(state);
   const prev = state;
-  state = r.s; hintKey = null; busy = true;
+  state = r.s; state.act = to; hintKey = null; busy = true; updateStayBtn();
   hideTip(); hideToast(); if (!$('#postal').hidden) hidePostal();
   followPlayer();
   drawMarkers();
   updateHud();
   await playTurn(prev, r);
-  busy = false; updateStoneBtn();
+  busy = false; updateStoneBtn(); updateStayBtn();
   drawMarkers();
   afterTurn();
 }
@@ -3527,6 +3979,11 @@ function afterTurn() {
     const who = chOf(player).name;
     $('#lostTitle').textContent = `El perro alcanzó a ${who}`;
     $('#lostTxt').textContent = 'Si pasás a dos casilleros o menos, el perro te sigue. Pero su cadena no da más que hasta el círculo: alejalo y rodealo, o distraelo con una piedra.';
+    $('#lostBox').hidden = false;
+  } else if (state.over === 'caught' && state.en[state.by] && state.en[state.by].tower) {
+    const who = chOf(player).name;
+    $('#lostTitle').textContent = `El reflector iluminó a ${who}`;
+    $('#lostTxt').textContent = 'Cada torre gira un cuarto de vuelta por turno. La flecha clara muestra hacia dónde va a apuntar después: esperá a que mire para otro lado.';
     $('#lostBox').hidden = false;
   } else if (state.over === 'caught' && state.by === 'train') {
     const who = chOf(player).name;
@@ -3567,6 +4024,7 @@ function hint() {
   const r = solve(LV, state);
   if (r && r.path) {
     hintKey = r.path[0];
+    if (hintKey === 'W') { drawMarkers(); $('#bStay').classList.add('glow'); toast(`Quedate arriba del carro (botón Quedarse). Te faltan ${r.path.length} movidas.`); return; }
     if (hintKey.startsWith('T:')) { hintKey = hintKey.slice(2); throwMode = true; updateStoneBtn(); drawMarkers(); toast(`Tirá la piedra al punto dorado. Te faltan ${r.path.length} movidas.`); return; }
     drawMarkers();
     toast(`Andá al punto dorado. Te faltan ${r.path.length} movidas.`);
@@ -3640,6 +4098,14 @@ function toggleThrow() {
   if (throwMode) toast('Tocá un punto dorado para tirar la piedra. Los guardias de al lado miran el ruido.');
 }
 $('#bStone').onclick = toggleThrow;
+// Botón Quedarse: aparece en los niveles con carros; sirve cuando vas arriba de uno
+function updateStayBtn() {
+  const b = $('#bStay'); if (!b) return;
+  b.hidden = !LV.floats.length;
+  b.disabled = busy || !stayOK();
+  if (hintKey !== 'W') b.classList.remove('glow');
+}
+$('#bStay').onclick = () => tryMove('W');
 $('#bLevels').onclick = openLevels;
 $('#lvClose').onclick = () => { $('#lvSheet').hidden = true; };
 $('#lostUndo').onclick = undo;
@@ -3655,7 +4121,8 @@ function showOutro() {
   const [cNum] = (LVD.chapter || '').split(' · ');
   $('#chapNum').textContent = 'Fin del ' + (cNum || 'capítulo').toLowerCase();
   $('#chapTitle').textContent = LVD.outroTitle || 'La corona sigue lejos';
-  $('#chapTxt').textContent = LVD.outro;
+  const other = chOf(player).kind === 'clara' ? 'Pedro' : 'Clara';
+  $('#chapTxt').textContent = LVD.outro.replace(/\{otro\}/g, other);
   setChapArt(LVD.art);
   $('#chapGo').textContent = idx < LEVELS.length - 1 ? 'Seguir' : 'Continuará…';
   $('#chapBox').dataset.next = idx < LEVELS.length - 1 ? String(idx + 1) : 'route';
@@ -3695,10 +4162,12 @@ canvas.addEventListener('pointerup', e => {
   const nb = LV.adj.get(state.p);
   const h = hits.find(x => nb.has(x.object.userData.k));
   if (h) tryMove(h.object.userData.k);
+  else if (stayOK() && hits.some(x => x.object.userData.k === state.p)) tryMove('W');
 });
 // Teclado: flechas o WASD, Z deshacer, R reiniciar, H pista
 window.addEventListener('keydown', e => {
   if (e.key === 'p' || e.key === 'P') { toggleThrow(); return; }
+  if (e.key === ' ' || e.key === 'q') { if (stayOK()) { e.preventDefault(); tryMove('W'); } return; }
   const map = { ArrowUp: 'N', w: 'N', ArrowDown: 'S', s: 'S', ArrowLeft: 'W', a: 'W', ArrowRight: 'E', d: 'E' };
   const dir = map[e.key];
   if (dir) {
@@ -4006,13 +4475,13 @@ CHARS.onModel = kind => {
     CHARS.release(old); old.parent && old.parent.remove(old); board.add(n); return n;
   };
   if (!busy) {
-    if (chOf(player).kind === kind) player = swap(player);
+    if (chOf(player).kind === kind) { player = swap(player); player.position.copy(ppos(state, state.p)); }
     enemyMeshes = enemyMeshes.map(m => chOf(m).kind === kind ? swap(m) : m);
   }
   // Guardias: se reemplazan en el mismo lugar y con la misma orientación
   if ((kind === 'vigia' || kind === 'sereno') && board && !busy && state) {
     enemyMeshes = enemyMeshes.map((m, i) => {
-      const e = state.en[i]; if (e.t === 'dog') return m;
+      const e = state.en[i]; if (e.t === 'dog' || e.tower) return m;
       const want = e.t === 'sentry' && (e.range || 1) === 1 ? 'vigia' : 'sereno';
       if (want !== kind) return m;
       const n = CHARS.build(kind); n.scale.copy(m.scale); n.position.copy(m.position); n.quaternion.copy(m.quaternion);
@@ -4037,7 +4506,8 @@ CHARS.loadModel('corona', 'corona_model.js');
 DECOR.loadProps('escenario_model.js');
 TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
-window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.p) }));
+TREN.loadKit('via_model.js', null, 'KIT_VIA');
+window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 </script>

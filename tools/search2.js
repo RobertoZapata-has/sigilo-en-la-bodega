@@ -6,7 +6,8 @@ const C = require(require('path').resolve(process.argv[2]));
 let rng = C.seed || 11; const R = () => { rng = (rng * 16807) % 2147483647; return rng / 2147483647; };
 const pick = a => a[Math.floor(R() * a.length)];
 const base = L.parseLevel(Object.assign({ name: 'x' }, C.base));
-const free = [...base.nodes.keys()].filter(k => k !== base.start && k !== base.goal && !base.cover.has(k) && !(C.avoid || []).includes(k) && !base.s0.crates.includes(k) && !base.s0.items.includes(k));
+const floatNodes = new Set(base.floats.flatMap(f => f.route));
+const free = [...base.nodes.keys()].filter(k => k !== base.start && k !== base.goal && !base.cover.has(k) && !(C.avoid || []).includes(k) && !base.s0.crates.includes(k) && !base.s0.items.includes(k) && !floatNodes.has(k));
 const D = ['N', 'S', 'E', 'W'];
 const TURNS = [['E', 'S', 'W', 'N'], ['N', 'E', 'S', 'W'], ['E', 'W'], ['N', 'S'], ['W', 'N', 'E', 'S'], ['S', 'N']];
 function deadly(lv) {
@@ -21,6 +22,7 @@ function make(tpl, used) {
     const key = k.join(',');
     if (used.has(key)) continue;
     if (tpl.t === 'turn') { const tu = tpl.turn || pick(TURNS); return { t: 'sentry', at: k, turn: tu, ti: tpl.ti !== undefined ? tpl.ti : Math.floor(R() * tu.length) }; }
+    if (tpl.t === 'tower') { const tu = tpl.turn || pick([['E', 'S', 'W', 'N'], ['N', 'E', 'S', 'W'], ['W', 'N', 'E', 'S'], ['S', 'W', 'N', 'E'], ['E', 'W'], ['N', 'S']]); return { t: 'sentry', at: k, turn: tu, ti: Math.floor(R() * tu.length), range: tpl.range || 3, tower: true }; }
     if (tpl.t === 'range') return { t: 'sentry', at: k, face: tpl.face || pick(D), range: tpl.range || 3 };
     if (tpl.t === 'patrol') { const o = tpl.opts[Math.floor(R() * tpl.opts.length)]; return Object.assign({ t: 'patrol' }, o, { start: Math.floor(R() * o.route.length) }); }
     if (tpl.t === 'dog') return { t: 'dog', at: k, leash: tpl.leash !== undefined ? tpl.leash : 1 + Math.floor(R() * 2), smell: tpl.smell || 2 };

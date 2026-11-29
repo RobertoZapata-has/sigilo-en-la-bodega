@@ -35,8 +35,10 @@ function parseLevel(L) {
     if (e.t === 'dog') return { id, t: 'dog', pos: K(...e.at), home: K(...e.at), leash: e.leash === undefined ? 2 : e.leash, smell: e.smell || 2, face: e.face || 'S', alive: true };
     if (e.t === 'sentry') {
       // con "turn", el vigía gira cada turno siguiendo esa lista de direcciones (guarda que gira)
-      if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true }; }
-      return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true };
+      // con "tower", es un reflector en una torre: no se lo puede sacar y no se puede pasar por su punto
+      const tw = e.tower ? { tower: true } : {};
+      if (e.turn) { const ti = e.ti || 0; return { id, t: 'sentry', pos: K(...e.at), turn: e.turn, ti, face: e.turn[ti], range: e.range || 1, alive: true, ...tw }; }
+      return { id, t: 'sentry', pos: K(...e.at), face: e.face, range: e.range || 1, alive: true, ...tw };
     }
     const route = e.route.map(p => K(...p));
     for (let i = 0; i < route.length - 1; i++)
@@ -67,10 +69,21 @@ function parseLevel(L) {
   });
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
   const period = [...trains.map(t => t.every), ...doors.map(d => d.every), ...lights.filter(l => l.every).map(l => l.every)].reduce((a, b) => a * b / gcd(a, b), 1);
-  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, period, throwRange: L.throwRange || 3 };
+  // Carros alegóricos: avanzan un punto por turno por su recorrido y te llevan si estás arriba; arriba no te ven
+  const floats = (L.floats || []).map(f => {
+    const route = f.route.map(p => K(...p));
+    for (let i = 0; i < route.length - 1; i++) if (!adj.get(route[i]).has(route[i + 1])) throw new Error(L.name + ': recorrido de carro roto');
+    return { route, loop: !!f.loop };
+  });
+  const fl = (L.floats || []).map((f, i) => {
+    const ri = f.start || 0; let rdir = f.dir || 1;
+    if (!f.loop && (ri + rdir < 0 || ri + rdir >= floats[i].route.length)) rdir = -rdir;
+    return { ri, rdir };
+  });
+  const lv = { name: L.name, tip: L.tip, nodes, adj, start, goal, cover, trains, doors, lights, floats, period, throwRange: L.throwRange || 3 };
   const crates = (L.crates || []).map(c => K(...c)).sort();
   const items = (L.stones || []).map(c => K(...c)).sort();
-  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0 };
+  lv.s0 = { p: start, moves: 0, en, over: null, crates, items, stones: L.carry || 0, fl };
   return lv;
 }
 
@@ -83,6 +96,9 @@ function trainPasses(tr, t) { return t > 0 && (t + tr.phase) % tr.every === 0; }
 function trainIn(tr, t) { const r = (t + tr.phase) % tr.every; return r === 0 ? tr.every : tr.every - r; }
 
 // Faros: ¿está prendido en el turno t? ¿Qué puntos ilumina?
+// Carros: dónde está cada uno y si el jugador va arriba de alguno
+function floatPos(lv, s, i) { return lv.floats[i].route[s.fl[i].ri]; }
+function onFloat(lv, s, p = s.p) { return (lv.floats || []).some((f, i) => floatPos(lv, s, i) === p); }
 function lightOn(l, t) { return !l.every || ((t + l.phase) % l.every + l.every) % l.every < l.on; }
 function litNodes(lv, l, t, s) {
   if (!lightOn(l, t)) return [];
@@ -114,6 +130,7 @@ function throwTargets(lv, s) {
 // Acciones posibles: moverse a un vecino, o tirar una piedra ("T:x,y")
 function actions(lv, s) {
   const a = [...lv.adj.get(s.p)];
+  if (lv.floats && lv.floats.length && onFloat(lv, s)) a.push('W');   // arriba de un carro podés quedarte quieto
   for (const k of throwTargets(lv, s)) a.push('T:' + k);
   return a;
 }
@@ -194,10 +211,11 @@ function advance(e) {
 function step(lv, s, to) {
   if (s.over) return null;
   const crates0 = s.crates || [];
-  let throwAt = null;
-  if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
+  let throwAt = null, stay = false;
+  if (to === 'W') { if (!lv.floats.length || !onFloat(lv, s)) return null; stay = true; to = s.p; }
+  else if (to.startsWith('T:')) { throwAt = to.slice(2); if (!throwTargets(lv, s).includes(throwAt)) return null; to = s.p; }
   else if (!canPass(lv, s.p, to, s.moves)) return null;
-  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0 };
+  const ns = { p: to, moves: s.moves + 1, en: s.en.map(e => ({ ...e })), over: null, by: null, crates: crates0, items: s.items || [], stones: s.stones || 0, fl: (s.fl || []).map(f => ({ ...f })) };
   const ev = [];
   if (throwAt) {
     ns.stones--; ev.push({ k: 'throw', from: s.p, at: throwAt });
@@ -208,6 +226,8 @@ function step(lv, s, to) {
       if (e.t === 'sentry' && !e.turn && md > 0 && md <= 2) { e.face = dirToward(e.pos, throwAt); ev.push({ k: 'alert', id: e.id }); }
       if (e.t === 'dog' && md <= 3) { e.lure = throwAt; ev.push({ k: 'alert', id: e.id }); }
     }
+  } else if (stay) {
+    ev.push({ k: 'stay', at: s.p });
   } else {
     ev.push({ k: 'pmove', from: s.p, to });
     // empujar un cajón
@@ -221,7 +241,8 @@ function step(lv, s, to) {
     }
     if (ns.items.includes(to)) { ns.items = ns.items.filter(k => k !== to); ns.stones++; ev.push({ k: 'pick', at: to }); }
   }
-  const hit = !throwAt && ns.en.find(e => e.alive && e.pos === to);
+  const hit = !throwAt && !stay && ns.en.find(e => e.alive && e.pos === to);
+  if (hit && hit.tower) return null;   // la torre del reflector no se puede pisar
   if (hit && hit.t === 'dog') {   // a un perro no se lo agarra: muerde
     ns.p = s.p; ev[0].blocked = true; ns.over = 'caught'; ns.by = hit.id; ev.push({ k: 'caught', id: hit.id }); return { s: ns, ev };
   }
@@ -233,6 +254,23 @@ function step(lv, s, to) {
     hit.alive = false; ev.push({ k: 'takedown', id: hit.id, from: s.p });
   }
   if (to === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  // los carros avanzan (y te llevan si vas arriba)
+  for (let i = 0; i < lv.floats.length; i++) {
+    const F = lv.floats[i], st = ns.fl[i], from = F.route[st.ri];
+    let ni = st.ri + st.rdir, nd = st.rdir;
+    if (F.loop) ni = (ni + F.route.length) % F.route.length;
+    else if (ni < 0 || ni >= F.route.length) { nd = -nd; ni = st.ri + nd; }
+    const nxt = F.route[ni];
+    const carried = ns.p === from;
+    // el carro frena si adelante hay otro carro, un guardia, un cajón o el jugador a pie
+    const busy = ns.fl.some((o, j) => j !== i && lv.floats[j].route[o.ri] === nxt) || ns.en.some(e => e.alive && e.pos === nxt) || ns.crates.includes(nxt) || (!carried && ns.p === nxt);
+    if (busy) { ev.push({ k: 'fwait', i }); continue; }
+    st.ri = ni; st.rdir = nd;
+    ev.push({ k: 'float', i, from, to: nxt, carried });
+    if (carried) ns.p = nxt;
+  }
+  if (lv.floats.length && ns.p === lv.goal) { ns.over = 'won'; ev.push({ k: 'win' }); return { s: ns, ev }; }
+  const hidden = lv.floats.length > 0 && onFloat(lv, ns);
   for (const e of ns.en) {
     if (!e.alive) continue;
     if (e.t === 'dog') {
@@ -259,9 +297,9 @@ function step(lv, s, to) {
     }
     if (e.turn) { e.ti = (e.ti + 1) % e.turn.length; e.face = e.turn[e.ti]; ev.push({ k: 'eturn', id: e.id }); }
     const f = facing(lv, e);
-    if (sight(lv, e, ns.moves, ns).includes(ns.p)) { ns.over = 'caught'; ns.by = e.id; ev.push({ k: 'caught', id: e.id, lunge: true }); return { s: ns, ev }; }
+    if (!hidden && sight(lv, e, ns.moves, ns).includes(ns.p)) { ns.over = 'caught'; ns.by = e.id; ev.push({ k: 'caught', id: e.id, lunge: true }); return { s: ns, ev }; }
     if (e.t === 'patrol') {
-      if (ns.crates.includes(f) || ns.en.some(o => o !== e && o.alive && o.pos === f)) { ev.push({ k: 'wait', id: e.id }); continue; }
+      if (ns.crates.includes(f) || ns.en.some(o => o !== e && o.alive && o.pos === f) || (lv.floats.length && onFloat(lv, ns, f))) { ev.push({ k: 'wait', id: e.id }); continue; }
       const from = e.pos; advance(e);
       ev.push({ k: 'emove', id: e.id, from, to: e.pos });
     }
@@ -281,7 +319,7 @@ function step(lv, s, to) {
 }
 
 let PERIOD = 1;
-const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
+const keyOf = s => s.p + '|' + (PERIOD > 1 ? s.moves % PERIOD : '') + '|' + (s.crates || []).join('/') + '|' + (s.items || []).join('/') + '|' + (s.stones || 0) + '|' + (s.fl || []).map(f => f.ri + ':' + f.rdir).join('/') + '|' + s.en.map(e => e.alive ? e.pos + ':' + e.ri + ':' + e.rdir + ':' + (e.turn ? e.ti : e.face || '') : 'x').join(';');
 
 // Resolvedor: búsqueda en anchura sobre todos los estados posibles.
 // Devuelve la secuencia más corta de casillas o null si no hay salida.
@@ -313,4 +351,4 @@ function solve(lv, s0, limit = 200000) {
   return { path: null, explored: seen.size };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, K, P, DIRS };
+if (typeof module !== 'undefined') module.exports = { parseLevel, step, solve, facing, nextFacing, sight, faceVec, doorAt, doorOpen, canPass, trainPasses, trainIn, keyOf, actions, throwTargets, litNodes, lightOn, distances, floatPos, onFloat, K, P, DIRS };
