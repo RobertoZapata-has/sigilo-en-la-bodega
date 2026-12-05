@@ -1332,5 +1332,6 @@ TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
 TREN.loadKit('via_model.js', null, 'KIT_VIA');
 TREN.loadKit('teatro_model.js', null, 'KIT_TEATRO');
+TREN.loadKit('finca_model.js', null, 'KIT_FINCA');
 window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

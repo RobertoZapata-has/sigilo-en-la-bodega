@@ -851,5 +851,5 @@ const TREN = (() => {
     const fill = new THREE.PointLight(stage ? 0xffb07a : 0xbfd0ff, 0.6, 14, 2); const pc = W((nx0 + nx1) / 2, ny1 + 1); fill.position.set(pc.x, 3.5, pc.z); board.add(fill);
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, FLOAT_Y };
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, piece, FLOAT_Y };
 })();

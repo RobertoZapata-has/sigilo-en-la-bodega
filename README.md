@@ -22,7 +22,7 @@ Se puede instalar en el celular con el botón **Instalar** y después se juega s
 - `python3 tools/build.py` arma `docs/index.html`, que es lo que publica GitHub Pages.
 - `node tools/lab.js` comprueba que todos los niveles tengan solución y muestra el mínimo de movidas.
 - `node tools/search2.js tools/casos/c9.js` busca dónde poner a los guardias en un mapa.
-- `assets/modelos/` tiene los modelos de Blender: personajes, escenario de la bodega, el kit del Trasandino (`trasandino/`) el de la playa de camiones (`playa/`) el de la Vía Blanca (`via/`) y el del Teatro Griego (`teatro/`), cada uno con su `.blend`.
+- `assets/modelos/` tiene los modelos de Blender: personajes, escenario de la bodega, el kit del Trasandino (`trasandino/`) el de la playa de camiones (`playa/`) el de la finca (`finca/`), el de la Vía Blanca (`via/`) y el del Teatro Griego (`teatro/`), cada uno con su `.blend`.
 - `python3 tools/pack_kit.py assets/modelos/via docs/via_model.js KIT_VIA` empaqueta un kit de Blender para el juego.
 - `assets/lugares/` tiene las ilustraciones de cada lugar, hechas con Canva (las de los capítulos 3 a 5 que no son de Canva son capturas del juego con filtro de pintura).
 

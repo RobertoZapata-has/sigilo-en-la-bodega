@@ -171,6 +171,13 @@ Rober dijo que la portada, la interfaz y las letras se veían "muy IA" y eligió
 - Casos de búsqueda: `tools/casos/c25..c30.js`. `search2.js` ahora descarta guardias en el mismo punto y conoce `zorro` y `power`.
 - Ilustraciones del capítulo 5: capturas del juego con filtro de pintura.
 
+## Página de inicio y kit de la finca (5/12/2026)
+
+- **Página de inicio** (`index.html` en la raíz del repo; antes solo redirigía a `docs/`): cuenta la historia, muestra a Pedro, Clara y la banda (`inicio/*.webp`, renders de los modelos del juego), los 5 capítulos con su ilustración, cómo se juega y botones **Jugar** que llevan a `docs/`. Misma identidad que el juego (Archivo, colores planos). La portada del juego tiene el enlace "La historia" (`#pkStory`, va a `../`).
+- **Kit de la finca hecho en Blender** (`assets/modelos/finca/` + `finca_kit.blend`, empaquetado en `docs/finca_model.js` como `window.KIT_FINCA`): tapial de adobe con tejas y pilares, bodega con frontón escalonado y portón en arco (letrero "BODEGA"), casa de la finca con galería y parral, molino de viento con tanque australiano, tramo de acequia con piedra bola y puentecito de tablones.
+  `DECOR.finca` y `DECOR.bodega` los usan con `TREN.piece` (ahora exportado); la versión de formas simples queda mientras carga. La bodega reemplaza al galpón de Hunyuan3D en el nivel 6 y en el patio (nivel 5). Los niveles con acequia llevan el molino y los demás (menos el del tapial) la casa en un rincón libre del fondo.
+- `tools/kit_base.py`: utilidades de Blender para armar kits (se corre en Blender con `exec(open(ruta).read())`). Ojo: al exportar con un "Cube" en la escena "Scene", el GLB salía con dos escenas y la de por defecto era la del cubo; se corrigió dejando solo la escena `SigiloKit`.
+
 ## Ideas pendientes
 
 - Pantallas de capítulo con las imágenes de Gemini de fondo.

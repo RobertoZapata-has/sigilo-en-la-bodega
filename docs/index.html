@@ -519,6 +519,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
       <p class="pk-note" id="pkNote">Elegí con quién vas esta noche.</p>
       <div class="pk-links">
         <button class="link-btn" id="pkLevels">Elegir nivel</button>
+        <a class="link-btn" href="../" id="pkStory">La historia</a>
         <button class="link-btn install" id="pkInstall" hidden>Instalar en el celular</button>
       </div>
     </div>
@@ -2436,29 +2437,56 @@ const DECOR = (() => {
     const taken = [];   // lugares ocupados por piezas grandes, en casilleros
     const free = (x, y, r) => clear(x, y, r) && taken.every(([tx, ty, tr]) => Math.hypot(x - tx, y - ty) > r + tr);
     // detalle propio del nivel
+    // piezas del kit de la finca (Blender, finca_model.js): se ven apenas cargan; mientras, la versión simple
+    const kp = (name, opt, fb) => TREN.piece(name, opt, fb);
     if (extra === 'tapial') {
-      const adobe = mat(0xc9a77e), wall = new THREE.Mesh(new THREE.BoxGeometry((gx1 - gx0) * SP - 0.4, 0.9, 0.28), adobe);
-      const p = toW((gx0 + gx1) / 2, gy0 + 0.12); wall.position.set(p.x, 0.45, p.z); wall.castShadow = wall.receiveShadow = true; board.add(wall);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry((gx1 - gx0) * SP - 0.3, 0.08, 0.36), mat(0x8a6a4a)); cap.position.set(p.x, 0.94, p.z); board.add(cap);
+      // tapial de adobe con tejas, armado con tramos de la pieza "tapial"
+      const Lw = (gx1 - gx0) * SP - 0.4, n = Math.max(1, Math.round(Lw / 3.6)), seg = Lw / n, p = toW((gx0 + gx1) / 2, gy0 + 0.12);
+      for (let i = 0; i < n; i++) {
+        const t = kp('tapial', { len: seg, h: undefined }, () => {
+          const g = new THREE.Group(), w = new THREE.Mesh(new THREE.BoxGeometry(seg, 0.9, 0.28), mat(0xc9a77e)); w.position.y = 0.45; w.castShadow = w.receiveShadow = true; g.add(w);
+          const c = new THREE.Mesh(new THREE.BoxGeometry(seg + 0.05, 0.08, 0.36), mat(0x8a6a4a)); c.position.y = 0.94; g.add(c); return g;
+        });
+        t.position.set(p.x - Lw / 2 + seg * (i + 0.5), 0, p.z); board.add(t);
+      }
       taken.push([(gx0 + gx1) / 2, gy0, 0.45]);
     }
     if (extra === 'acequia') {
       // acequia que cruza el nivel por el espacio libre más largo entre dos filas de puntos
       const ys = [...new Set(nodes.map(n => n.y))].sort((a, b) => a - b);
       const y = ys.length > 1 ? (ys[0] + ys[1]) / 2 : gy1 - 0.4;
-      const w = (gx1 - gx0) * SP, pz = toW(0, y).z;
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, 0.62), mat(0x6b5038)); bank.position.set(0, 0.02, pz); bank.receiveShadow = true; board.add(bank);
-      const water = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, 0.4), mat(0x3d6f86, { roughness: 0.15, metalness: 0.1, emissive: 0x0d2533 })); water.position.set(0, 0.05, pz); board.add(water);
-      // tablones donde el camino cruza el agua
+      const w = (gx1 - gx0) * SP - 0.2, pz = toW(0, y).z, x0 = toW(gx0, 0).x + 0.1;
+      // tramos de acequia con bordes de piedra bola (pieza "acequia", 2 m cada una)
+      const n = Math.max(1, Math.round(w / 2)), seg = w / n;
+      for (let i = 0; i < n; i++) {
+        const a = kp('acequia', { len: seg }, () => {
+          const g = new THREE.Group();
+          const bank = new THREE.Mesh(new THREE.BoxGeometry(seg, 0.06, 0.62), mat(0x6b5038)); bank.position.y = 0.02; bank.receiveShadow = true; g.add(bank);
+          const water = new THREE.Mesh(new THREE.BoxGeometry(seg, 0.04, 0.4), mat(0x3d6f86, { roughness: 0.15, metalness: 0.1, emissive: 0x0d2533 })); water.position.y = 0.05; g.add(water); return g;
+        });
+        a.position.set(x0 + seg * (i + 0.5), 0, pz); board.add(a);
+      }
+      // puentecito de tablones donde el camino cruza el agua
       for (const sg of segs) if (sg[0] === sg[2] && Math.min(sg[1], sg[3]) < y && Math.max(sg[1], sg[3]) > y) {
-        const pl = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.9), mat(0x7a5634)); const q = toW(sg[0], y); pl.position.set(q.x, 0.09, q.z); pl.castShadow = true; board.add(pl);
+        const q = toW(sg[0], y), pl = kp('puente_tablas', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.9), mat(0x7a5634)); m.position.y = 0.09; m.castShadow = true; return m; });
+        pl.position.set(q.x, 0, q.z); pl.rotation.y = Math.PI / 2; board.add(pl);
       }
       taken.push(...Array.from({ length: Math.ceil(gx1 - gx0) + 1 }, (_, i) => [gx0 + i, y, 0.25]));
     }
     if (extra === 'galpon') {
       const spots = [[gx1 - 1.1, gy0 + 0.95], [(gx0 + gx1) / 2, gy0 + 0.95], [gx0 + 1.1, gy0 + 0.95]];
       const sp = spots.find(([x, y]) => clear(x, y, 0.75));
-      if (sp) { add(hole(new THREE.Group(), () => prop('galpon', { h: 2.3 })), sp[0], sp[1]); taken.push([sp[0], sp[1], 1.0]); }
+      if (sp) {
+        add(kp('bodega_finca', { h: 2.3 }, () => galpon(3.2, 1.6, 1.1, 0.5)), sp[0], sp[1]); taken.push([sp[0], sp[1], 1.0]);
+        const l = new THREE.PointLight(0xffa64d, 0.9, 4, 2); const q = toW(sp[0], sp[1] + 0.75); l.position.set(q.x, 1.1, q.z); board.add(l);
+      }
+    }
+    // la casa de la finca o el molino con su tanque, en un rincón libre del fondo
+    if (extra !== 'tapial') {   // (con tapial no: el tapial ya ocupa el fondo)
+      const big = extra === 'acequia' ? ['molino', 1.0, { h: 2.9 }] : ['casa_finca', 1.05, { h: 1.85 }];
+      const spots = [[gx0 + 1.05, gy0 + 0.9], [gx1 - 1.05, gy0 + 0.9], [gx1 - 1.05, gy1 - 0.9], [gx0 + 1.05, gy1 - 0.9]];
+      const sp = spots.find(([x, y]) => free(x, y, big[1]));
+      if (sp) { add(kp(big[0], big[2], null), sp[0], sp[1]); taken.push([sp[0], sp[1], big[1]]); }
     }
     // faroles: en las esquinas libres al lado de algunos puntos
     let nf = 0;
@@ -2516,11 +2544,9 @@ const DECOR = (() => {
     slots = [];
     const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
     const hole = (fallback, make) => { const g = new THREE.Group(); g.add(fallback); return slot(g, make); };
-    add(hole(galpon(4.6, 2.3, 1.45, 0.75), () => {
-      const q = new THREE.Group(); const p = prop('galpon', { h: 2.5 }); q.add(p);
-      const light = new THREE.PointLight(0xffa64d, 1.2, 5.5, 2); light.position.set(0, 1.0, 1.6); q.add(light);
-      return q;
-    }), 0.75, -1.38);
+    // la bodega: edificio de adobe con frontón escalonado y portón (kit de la finca hecho en Blender)
+    add(TREN.piece('bodega_finca', { h: 2.9 }, () => galpon(4.6, 2.3, 1.45, 0.75)), 0.75, -1.38);
+    { const light = new THREE.PointLight(0xffa64d, 1.2, 5.5, 2); const q = toW(0.75, -1.38); light.position.set(q.x, 1.0, q.z + 1.6); board.add(light); }
     // barricas apiladas en pirámide
     const stack = new THREE.Group();
     [[3, 0], [2, 1], [1, 2]].forEach(([n, row]) => {
@@ -3609,7 +3635,7 @@ const TREN = (() => {
     const fill = new THREE.PointLight(stage ? 0xffb07a : 0xbfd0ff, 0.6, 14, 2); const pc = W((nx0 + nx1) / 2, ny1 + 1); fill.position.set(pc.x, 3.5, pc.z); board.add(fill);
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, FLOAT_Y };
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, piece, FLOAT_Y };
 })();
 
 // ===== JUEGO: escena 3D, animaciones y controles =====
@@ -4946,6 +4972,7 @@ TREN.loadKit('trasandino_model.js');
 TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
 TREN.loadKit('via_model.js', null, 'KIT_VIA');
 TREN.loadKit('teatro_model.js', null, 'KIT_TEATRO');
+TREN.loadKit('finca_model.js', null, 'KIT_FINCA');
 window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
