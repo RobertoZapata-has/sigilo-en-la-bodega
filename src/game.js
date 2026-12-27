@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const SP = 2;                // distancia entre puntos del tablero
 const MARGIN = 1.5;          // borde de la maqueta alrededor de los puntos
-const FIG = 1.22;            // tamaño de los personajes sobre el tablero
+const FIG = 1.56;            // tamaño de los personajes sobre el tablero
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Verificación previa de todos los niveles con el resolvedor
@@ -30,7 +30,7 @@ const hemi = new THREE.HemisphereLight(0xdde4ff, 0x3b3044, 0.8);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 0.85);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 
@@ -98,10 +98,33 @@ const ppos = (s, k) => { const p = wp(k); if (LV.floats.length && onFloat(LV, s,
 const stayOK = () => !!(LV.floats.length && state && !state.over && onFloat(LV, state));
 const angleOf = (dx, dz) => Math.atan2(dx, dz);
 
+// Arma lo que rodea al tablero para la orientación actual de la pantalla
+let ENT = null, envGroup = null;
+function buildEntorno() {
+  if (envGroup) { board.remove(envGroup); disposeGroup(envGroup); }
+  envGroup = new THREE.Group(); board.add(envGroup);
+  const segs = [];
+  for (const [a, ns] of LV.adj) for (const b of ns) if (a < b) segs.push([wp(a), wp(b)]);
+  const clear = (x, z) => segs.every(([a, b]) => { const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / L)); return Math.hypot(x - a.x - vx * t, z - a.z - vz * t) > 0.62; });
+  camAz = wantAz();
+  const ctx = { theme: LVD.theme, scene: LVD.scene, sky: LVD.sky || 'noche', ext, az: camAz, el: CAM_EL, LV, LVD, wp, toW, seed: idx * 13 + 5, clear, extra: LVD.extra };
+  ENT = ENTORNO.build(envGroup, ENTORNO.ajustes(ctx));
+  ENTORNO.decorar(envGroup, ENT, ctx);
+  ENTORNO.niebla(scene, ENT, 60, CAM_EL);
+}
 function disposeGroup(g) {
   if (!g) return;
   scene.remove(g);
-  g.traverse(o => { if (o.geometry && !o.geometry.userData.keep && !Object.values(G).includes(o.geometry)) o.geometry.dispose(); });
+  g.traverse(o => {
+    if (o.userData.dispose) o.userData.dispose();
+    if (o.isInstancedMesh && o.dispose) o.dispose();
+    if (o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; }
+    if (o.isSkinnedMesh) return;
+    const own = o.geometry && !o.geometry.userData.keep && !Object.values(G).includes(o.geometry);
+    if (own) o.geometry.dispose();
+    // texturas dibujadas para este nivel: se sueltan para no llenar la memoria del celular
+    if ((own || o.isSprite) && o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+  });
 }
 
 // Rótulo debajo del nombre del nivel: "Capítulo 2: El Trasandino"
@@ -130,16 +153,6 @@ function buildLevel(i, opts = {}) {
   const themed = !!LVD.theme;
   ext = { x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, yTop: LVD.theme === 'via' || LVD.theme === 'teatro' ? 3.4 : LVD.theme === 'anden' || LVD.theme === 'tren' || LVD.theme === 'playa' ? 2.9 : themed ? 2.3 : 1.2, yBot: themed ? -1.6 : -0.7 };
 
-  // Maqueta
-  if (themed) {
-    board.add(DECOR.rockBlock(w, d, 1.5));
-    board.add(DECOR.ground(w, d));
-  } else {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), [M.sides, M.sides, M.top, M.sides, M.sides, M.sides]);
-    base.position.y = -0.35;
-    base.receiveShadow = true;
-    board.add(base);
-  }
   // hora del día: cambia el cielo (CSS) y la luz
   const SKY = {
     tarde: { hemi: [0xffe0c2, 0x5a4636, 0.85], sun: [0xffb070, 1.05] },
@@ -156,6 +169,9 @@ function buildLevel(i, opts = {}) {
   const L = SKY[sky];
   if (L) { hemi.color.set(L.hemi[0]); hemi.groundColor.set(L.hemi[1]); hemi.intensity = L.hemi[2]; sun.color.set(L.sun[0]); sun.intensity = L.sun[1]; }
   else { hemi.color.set(0xdde4ff); hemi.groundColor.set(0x3b3044); hemi.intensity = 0.8; sun.color.set(0xfff0d8); sun.intensity = 0.85; }
+
+  // Suelo, sierras y cielo alrededor: el tablero ya no flota
+  buildEntorno();
 
   // Caminos
   const tiers = LVD.theme === 'teatro';
@@ -806,7 +822,7 @@ function hint() {
   if (r && r.path) {
     hintKey = r.path[0];
     if (hintKey === 'W') { drawMarkers(); $('#bStay').classList.add('glow'); toast(`Quedate arriba del carro (botón Quedarse). Te faltan ${r.path.length} movidas.`); return; }
-    if (hintKey.startsWith('T:')) { hintKey = hintKey.slice(2); throwMode = true; updateStoneBtn(); drawMarkers(); toast(`Tirá la piedra al punto dorado. Te faltan ${r.path.length} movidas.`); return; }
+    if (hintKey.startsWith('T:')) { hintKey = hintKey.slice(2); throwMode = true; updateStoneBtn(); drawMarkers(); moveCamera(350); toast(`Tirá la piedra al punto dorado. Te faltan ${r.path.length} movidas.`); return; }
     drawMarkers();
     toast(`Andá al punto dorado. Te faltan ${r.path.length} movidas.`);
   } else {
@@ -897,6 +913,7 @@ function updateStoneBtn() {
 function toggleThrow() {
   if (busy || state.over || !state.stones) { if (!state.stones) toast('Primero juntá una piedra del suelo.'); return; }
   throwMode = !throwMode; updateStoneBtn(); drawMarkers();
+  moveCamera(350);   // que se vean todos los lugares a donde se puede tirar
   if (throwMode) toast('Tocá un punto dorado para tirar la piedra. Los guardias de al lado miran el ruido.');
 }
 $('#bStone').onclick = toggleThrow;
@@ -953,25 +970,24 @@ $('#pkPlay').onclick = () => {
 $('#pkLevels').onclick = () => { if (!charKind) setCharacter('pedro'); $('#picker').hidden = true; openLevels(); };
 
 // Toques sobre el tablero
-const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let down = null;
 canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;
-  const r = canvas.getBoundingClientRect();
-  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-  ray.setFromCamera(ptr, cam);
-  const hits = ray.intersectObjects(hitMeshes, false);
+  // el punto más cercano al dedo (con la cámara baja, los puntos de filas vecinas quedan cerca)
+  const r = canvas.getBoundingClientRect(), px = (e.clientX - r.left), py = (e.clientY - r.top), u = r.height / (cam.top - cam.bottom);
+  const cerca = keys => {
+    let best = null, bd = 1.3 * u;
+    for (const k of keys) { const v = wp(k).project(cam), d = Math.hypot((v.x + 1) / 2 * r.width - px, ((1 - v.y) / 2 * r.height - 0.25 * u - py) * 1.15); if (d < bd) { bd = d; best = k; } }
+    return best;
+  };
   if (throwMode) {
-    const tg = throwTargets(LV, state), h = hits.find(x => tg.includes(x.object.userData.k));
-    if (h) tryMove('T:' + h.object.userData.k); else { throwMode = false; updateStoneBtn(); drawMarkers(); }
+    const k = cerca(throwTargets(LV, state));
+    if (k) tryMove('T:' + k); else { throwMode = false; updateStoneBtn(); drawMarkers(); moveCamera(350); }
     return;
   }
-  // elegir el punto vecino más cercano al toque
-  const nb = LV.adj.get(state.p);
-  const h = hits.find(x => nb.has(x.object.userData.k));
-  if (h) tryMove(h.object.userData.k);
-  else if (stayOK() && hits.some(x => x.object.userData.k === state.p)) tryMove('W');
+  const k = cerca([...LV.adj.get(state.p), ...(stayOK() ? [state.p] : [])]);
+  if (k) tryMove(k === state.p ? 'W' : k);
 });
 // Teclado: flechas o WASD, Z deshacer, R reiniciar, H pista
 window.addEventListener('keydown', e => {
@@ -1075,7 +1091,12 @@ const ZONE_PAD = 0.45;                      // margen alrededor de un tramo, en 
 const ZONE_W = 2, ZONE_H = 2;               // tramos automáticos: 3 columnas y 3 filas de puntos
 const AHEAD = 3;                            // pasos de ronda que se miran para avisar que viene un sereno
 const VIEW_H = 7;                           // alto mínimo de la vista, en unidades del mundo (≈ 3 casilleros)
-const CAM_EL = 0.55, CAM_AZ = Math.PI / 4;  // inclinación ≈ 31° y tablero en diagonal, como Lara Croft GO
+const CAM_EL = 0.55;                        // inclinación ≈ 31°, baja como en Lara Croft GO
+// Con el celular acostado el tablero va a lo largo de la pantalla (casi de frente) y entra entero;
+// con el celular parado, en diagonal.
+const AZ_WIDE = 0.33, AZ_TALL = Math.PI / 4;
+let camAz = null;
+const wantAz = () => { const s = $('#stage'); return s.clientWidth >= s.clientHeight * 0.95 ? AZ_WIDE : AZ_TALL; };
 // Niveles sin tramos propios: ventanas de 3 columnas que se pisan, para ver todo más cerca
 function autoZones(lv) {
   const xs = [...lv.nodes.values()].map(n => n.x), ys = [...lv.nodes.values()].map(n => n.y);
@@ -1111,13 +1132,14 @@ function threatPoints(box) {
   return pts;
 }
 function orientCamera(W, H) {
-  const tall = !LVD.theme && W / H < 0.85 && (ext.x1 - ext.x0) > (ext.z1 - ext.z0) * 1.2;
-  const az = tall ? Math.PI / 2 + 0.3 : CAM_AZ, el = CAM_EL, dist = 60;
+  if (camAz !== wantAz() && board) buildEntorno();   // giró el celular
+  const az = camAz === null ? wantAz() : camAz, el = CAM_EL, dist = 60;
   cam.position.set(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(0, 0, 0);
   cam.updateMatrixWorld();
 }
-// Rectángulo de cámara que muestra todos los puntos dados, respetando la forma de la pantalla
+// Rectángulo de cámara que muestra todos los puntos dados, respetando la forma de la pantalla y
+// dejando libres el título (arriba) y los botones (abajo, o a la derecha con el celular acostado)
 function rectFor(pts, pad) {
   const stage = $('#stage'), W = stage.clientWidth, H = stage.clientHeight;
   const inv = cam.matrixWorldInverse;
@@ -1127,20 +1149,47 @@ function rectFor(pts, pad) {
     x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
   }
   let w = x1 - x0 + pad * 2, h = (y1 - y0) + pad * 2;
-  // espacio libre arriba (etiqueta del nivel) y abajo (nota y botonera flotante)
-  const topH = Math.max(0, $('#hud').offsetHeight - 20);
   const tipEl = $('#tip'), dockEl = $('#dock');
-  const lowest = tipEl.hidden ? dockEl.offsetTop : Math.min(dockEl.offsetTop, tipEl.offsetTop);
+  const side = dockEl.offsetHeight > dockEl.offsetWidth * 1.3;          // botonera en columna a la derecha
+  const topH = side ? 26 : Math.max(0, $('#hud').offsetHeight - 20);
+  const lowest = Math.min(tipEl.hidden ? H : tipEl.offsetTop, side ? H - 4 : dockEl.offsetTop);
   const botH = Math.max(0, H - lowest + 6);
   const usableH = Math.max(H - topH - botH, H * 0.45);
-  const aspect = W / usableH;
+  const sideW = side ? W - dockEl.offsetLeft : 0, usableW = W - sideW;
+  const aspect = usableW / usableH;
   if (w / h > aspect) h = w / aspect; else w = h * aspect;
-  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w, h, fullH: h * (H / usableH), topOff: h * (topH / usableH) };
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w, h, fullH: h * (H / usableH), topOff: h * (topH / usableH), fullW: w * (W / usableW) };
 }
-function boardRect() {
+// Todos los puntos del nivel, con lugar para los personajes de la fila de atrás y, si sobra
+// pantalla, la vista se abre hacia arriba para que asome el paisaje del fondo.
+const VISTA_H = 8.9;
+function nodesRect() {
   const pts = [];
-  for (const x of [ext.x0, ext.x1]) for (const z of [ext.z0, ext.z1]) for (const y of [ext.yBot, ext.yTop]) pts.push(new THREE.Vector3(x, y, z));
-  return rectFor(pts, LVD.theme ? 0.2 : 0.6);
+  for (const k of LV.nodes.keys()) { const p = wp(k); pts.push(p.clone(), p.clone().setY(p.y + 2.1)); }
+  if (finale && finale.zorro) pts.push(finale.zorro.position.clone(), finale.zorro.position.clone().setY(2));
+  let r = rectFor(pts, 0.75);
+  if (camAz !== AZ_WIDE || !ENT || r.fullH >= VISTA_H) return r;
+  const inv = cam.matrixWorldInverse, top = Math.max(...pts.map(p => p.clone().applyMatrix4(inv).y)), hz = ENT.horizonte.clone().applyMatrix4(inv).y;
+  const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), mid = new THREE.Vector3(r.cx, top, 0).applyMatrix4(cam.matrixWorld);
+  for (let u = 1; u > 0.05; u -= 0.12) {
+    const q = rectFor(pts.concat([mid.clone().addScaledVector(arriba, Math.max(0, hz - top) * u)]), 0.75);
+    if (q.fullH <= VISTA_H) return q;
+  }
+  return r;
+}
+// Vista panorámica: el nivel con todo lo que lo rodea, hasta las sierras si entran
+function boardRect() {
+  const pts = [], inv = cam.matrixWorldInverse;
+  for (const x of [ext.x0, ext.x1]) for (const z of [ext.z0, ext.z1]) for (const y of [0, ext.yTop]) pts.push(new THREE.Vector3(x, y, z));
+  let r = rectFor(pts, 0.1);
+  if (!ENT) return r;
+  const top = Math.max(...pts.map(p => p.clone().applyMatrix4(inv).y)), hz = ENT.horizonte.clone().applyMatrix4(inv).y;
+  const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), mid = new THREE.Vector3(r.cx, top, 0).applyMatrix4(cam.matrixWorld), max = Math.max(16.5, r.fullH * 1.15);
+  for (let u = 1; u > 0.05; u -= 0.1) {
+    const q = rectFor(pts.concat([mid.clone().addScaledVector(arriba, Math.max(0, hz - top) * u)]), 0.1);
+    if (q.fullH <= max) return q;
+  }
+  return r;
 }
 function zoneRect(z) {
   let [gx0, gy0, gx1, gy1] = z.box; const m = ZONE_PAD, pts = [];
@@ -1155,24 +1204,33 @@ function zoneRect(z) {
 }
 function applyRect(r) {
   camRect = r;
-  cam.left = r.cx - r.w / 2; cam.right = r.cx + r.w / 2;
+  cam.left = r.cx - r.w / 2; cam.right = cam.left + r.fullW;
   cam.top = r.cy + r.h / 2 + r.topOff; cam.bottom = cam.top - r.fullH;
   cam.updateProjectionMatrix();
 }
-// Vista que sigue al jugador: él, sus vecinos y los guardias que lo pueden atrapar; nunca menos de VIEW_H
+// Vista de juego. Si el nivel entra entero sin achicar a los personajes, se ve entero y la cámara queda
+// quieta; si no, sigue al jugador, sus vecinos y los guardias que lo pueden atrapar.
+const MAX_H = 11.2;                         // hasta este alto de vista se muestra el nivel completo
+function fitsAll() { const N = nodesRect(); return N.fullH <= MAX_H; }
 function followRect() {
+  const N = nodesRect();
+  if (N.fullH <= MAX_H) return N;
   const [px, py] = P(state.p);
-  const keys = [state.p, ...LV.adj.get(state.p), ...threatPoints([px - 1, py - 1, px + 1, py + 1])];
+  const keys = [state.p, ...LV.adj.get(state.p), ...threatPoints([px - 1, py - 1, px + 1, py + 1]), ...(throwMode ? throwTargets(LV, state) : [])];
   const pts = [];
-  for (const k of keys) { const p = wp(k); pts.push(p.clone(), p.clone().setY(p.y + 1.6)); }
-  const r = rectFor(pts, 0.7);
-  if (r.fullH < VIEW_H) { const f = VIEW_H / r.fullH; r.w *= f; r.h *= f; r.fullH *= f; r.topOff *= f; }
-  // que no se vea vacío más allá del borde de la maqueta
-  const B = boardRect();
-  if (r.w >= B.w || r.fullH >= B.fullH) return B;
-  r.cx = Math.min(Math.max(r.cx, B.cx - (B.w - r.w) / 2), B.cx + (B.w - r.w) / 2);
-  r.cy = Math.min(Math.max(r.cy, B.cy - (B.h - r.h) / 2), B.cy + (B.h - r.h) / 2);
+  for (const k of keys) { const p = wp(k); pts.push(p.clone(), p.clone().setY(p.y + 2.1)); }
+  const r = rectFor(pts, 0.7), wide = camAz === AZ_WIDE, min = wide ? 9.4 : VIEW_H * 1.35;
+  if (r.fullH < min) { const f = min / r.fullH; for (const n of ['w', 'h', 'fullH', 'topOff', 'fullW']) r[n] *= f; }
+  // que no se vaya más allá de los puntos del nivel
+  const lim = (v, c, big, small) => big > small ? Math.min(Math.max(v, c - (big - small) / 2), c + (big - small) / 2) : c;
+  const raw = nodesRaw();
+  r.cx = lim(r.cx, raw.cx, raw.w, r.w); r.cy = lim(r.cy, raw.cy, raw.h, r.h);
   return r;
+}
+function nodesRaw() {
+  const inv = cam.matrixWorldInverse; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const k of LV.nodes.keys()) for (const up of [0, 2.1]) { const v = wp(k); v.y += up; v.applyMatrix4(inv); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 1.5, h: y1 - y0 + 1.5 };
 }
 function wantedRect() {
   if (!ZONES || overview || !state) return boardRect();
@@ -1184,7 +1242,7 @@ function moveCamera(ms = 650) {
   if (camAnim) { camAnim.cancel = true; camAnim = null; }
   if (!camRect || ms <= 0 || reduceMotion) { applyRect(to); return Promise.resolve(); }
   const from = { ...camRect }, a = { cancel: false }; camAnim = a;
-  const k = ['cx', 'cy', 'w', 'h', 'fullH', 'topOff'];
+  const k = ['cx', 'cy', 'w', 'h', 'fullH', 'topOff', 'fullW'];
   return tween(ms, u => {
     if (a.cancel) return;
     const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -1225,7 +1283,7 @@ function setOverview(on) {
 }
 function updateMapBtn() {
   const b = $('#bMap');
-  b.hidden = !ZONES;
+  b.hidden = !ZONES || (LVD.theme !== 'teatro' && fitsAll());   // si ya se ve todo, no hace falta
   (b.querySelector('.lb') || b.querySelector('span')).textContent = overview ? 'Acercar' : 'Mapa';
   b.setAttribute('aria-pressed', overview ? 'true' : 'false');
 }
@@ -1255,6 +1313,14 @@ function fitCamera() {
 new ResizeObserver(fitCamera).observe($('#stage'));
 
 // ---------- Bucle ----------
+// Si el celular no llega a dibujar fluido, se baja un poco la definición (nunca por debajo de 1)
+let flT = 0, flN = 0, flPR = Math.min(window.devicePixelRatio || 1, 2);
+function cuidarFluidez(t) {
+  if (!flN || t - flT > 9000) { flT = t; flN = 1; return; }   // recién vuelve de una pausa
+  if (++flN < 50) return;
+  const ms = (t - flT) / (flN - 1); flN = 0;
+  if (ms > 36 && ms < 400 && flPR > 1) { flPR = Math.max(1, flPR - 0.35); renderer.setPixelRatio(flPR); fitCamera(); }
+}
 let lastT = 0;
 function frame(t) {
   const dt = Math.min(0.05, (t - (lastT || t)) / 1000); lastT = t;
@@ -1272,7 +1338,7 @@ function frame(t) {
   CHARS.tick(reduceMotion ? dt * 0.5 : dt, t / 1000);
   if (decorTick && !reduceMotion) decorTick(t / 1000);
   if (!$('#picker').hidden) renderPicker(t / 1000);
-  else renderer.render(scene, cam);
+  else { renderer.render(scene, cam); cuidarFluidez(t); }
   requestAnimationFrame(frame);
 }
 
@@ -1333,5 +1399,6 @@ TREN.loadKit('playa_model.js', () => CHARS.notify('perro'), 'KIT_PLAYA');
 TREN.loadKit('via_model.js', null, 'KIT_VIA');
 TREN.loadKit('teatro_model.js', null, 'KIT_TEATRO');
 TREN.loadKit('finca_model.js', null, 'KIT_FINCA');
+TREN.loadKit('entorno_model.js', null, 'KIT_ENTORNO');
 window.claude?.hot?.snapshot?.(() => ({ ch: charKind, li: idx, path: hist.concat([state]).slice(1).map(s => s.act || s.p) }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

@@ -33,6 +33,8 @@ const TREN = (() => {
             if (!m.userData.fixed) {
               m.color.convertLinearToSRGB(); m.emissive.convertLinearToSRGB();
               if (m.emissiveIntensity > 1) m.emissiveIntensity = Math.min(1.6, m.emissiveIntensity * 0.4);
+              if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
+              if (varName === 'KIT_ENTORNO') { m.metalness = 0; m.metalnessMap = null; m.roughness = 0.85; if (n === 'vina_lejos') m.color.setRGB(2.5, 3.0, 1.9); }
               m.userData.fixed = true;
             }
           });
@@ -78,6 +80,25 @@ const TREN = (() => {
         o.position.set(-c.x * sx, -K.bb.min.y * sy, -c.z * sz);
       }
       const w = new THREE.Group(); w.add(o); w.position.y = opt.y || 0; return w;
+    });
+  }
+
+  // Muchas copias de una pieza en una sola tanda de dibujo. list: [{x, z, y, ry, h (alto) o s (escala)}]
+  function scatter(name, list, cast = true) {
+    return slot(null, () => {
+      if (!has(name) || !list.length) return null;
+      const K = KIT[name], g = new THREE.Group();
+      if (!K.flat) {
+        K.root.updateMatrixWorld(true); K.flat = []; const c = K.bb.getCenter(new THREE.Vector3());
+        K.root.traverse(o => { if (o.isMesh) { const q = o.geometry.clone().applyMatrix4(o.matrixWorld); q.translate(-c.x, -K.bb.min.y, -c.z); q.userData.keep = true; K.flat.push([q, o.material]); } });
+      }
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      K.flat.forEach(([geo, mt]) => {
+        const im = new THREE.InstancedMesh(geo, mt, list.length);
+        list.forEach((o, i) => { const k = o.h ? o.h / K.size.y : o.s || 1; q.setFromAxisAngle(up, o.ry || 0); m.compose(new THREE.Vector3(o.x, o.y || 0, o.z), q, new THREE.Vector3(o.len ? o.len / K.size.x : k * (o.sx || 1), k, k)); im.setMatrixAt(i, m); });
+        im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; g.add(im);
+      });
+      return g;
     });
   }
 
@@ -203,10 +224,11 @@ const TREN = (() => {
   // Nieve: manchas blancas sobre el piso
   function snowPatches(board, toW, box, n = 14, seed = 5) {
     let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const m = mat(0xf1f4fa, { roughness: 0.7 });
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 6, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    const m = mat(0xf1f4fa, { roughness: 0.7, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false });
     for (let i = 0; i < n; i++) {
       const p = toW(box[0] + R() * (box[2] - box[0]), box[1] + R() * (box[3] - box[1]));
-      const d = new THREE.Mesh(new THREE.CircleGeometry(0.3 + R() * 0.5, 9), m); d.rotation.x = -Math.PI / 2; d.scale.y = 0.6 + R() * 0.6;
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.5 + R() * 0.7, 20), m); d.rotation.x = -Math.PI / 2; d.scale.y = 0.6 + R() * 0.6;
       d.position.set(p.x, 0.008 + i * 0.0003, p.z); d.receiveShadow = true; board.add(d);
     }
   }
@@ -216,15 +238,18 @@ const TREN = (() => {
   // { update(t), passTrain(i) (promesa), setDoors(t) }.
   function build(scene, board, toW, SP, LV, LVD, box) {
     slots = slots.filter(s => !s.done);
-    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const filaMax = Math.max(...[...LV.nodes.values()].map(n => n.y));
+    // lo que va delante de la última fila se corre hacia el que mira, para que no tape los puntos
+    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy > filaMax + 0.45 ? gy + (LVD.theme === 'via' ? 1.15 : 0.75) : gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
     const api = { tick: [], trains: [], doors: [] };
     const [bx0, by0, bx1, by1] = box;
-    const W = (gx, gy) => toW(gx, gy);
+    const W = (gx, gy) => toW(gx, gy), FAR = ENTORNO.FAR;
+    const andenLargo = (gy0, gy1, color) => plat(W(0, gy0).setX(-FAR), W(0, gy1).setX(FAR), 0.03, color);
 
     // vías con trenes que pasan (niveles con "trains")
     (LVD.trains || []).forEach((t, i) => {
       const z = W(0, t.y).z;
-      board.add(rails(W(bx0 + 0.05, 0).x, W(bx1 - 0.05, 0).x, z));
+      board.add(rails(-FAR, FAR, z));
       api.trains[i] = { z, dir: t.dir || 1 };
     });
 
@@ -241,10 +266,10 @@ const TREN = (() => {
 
     if (scene === 'anden') {
       add(estacion('Mendoza', 9), 3, by0 + 0.78);
-      board.add(plat(W(bx0 + 0.1, by0 + 0.2), W(bx1 - 0.1, 2.85), 0.03));
-      board.add(yellowLine(W(bx0 + 0.1, 0).x, W(bx1 - 0.1, 0).x, W(0, 2.75).z));
+      board.add(andenLargo(by0 - 0.3, 2.85));
+      board.add(yellowLine(-FAR, FAR, W(0, 2.75).z));
       const tz = W(0, 3.75).z;
-      board.add(rails(W(bx0 + 0.05, 0).x, W(bx1 - 0.05, 0).x, tz));
+      board.add(rails(-FAR, FAR, tz));
       const tr = trainSet([['loco'], ['coche', 4.2], ['coche', 4.2], ['furgon', 3.4]]);
       tr.position.set(W(bx1 - 0.4, 0).x, 0, tz); board.add(tr);
       api.tick.push(t => tr.userData.parts[0].userData.smoke(t));
@@ -254,8 +279,8 @@ const TREN = (() => {
 
     if (scene === 'vias') {
       // andén arriba, ripio entre vías, galpón de locomotoras al fondo
-      board.add(plat(W(bx0 + 0.1, by0 + 0.15), W(bx1 - 0.1, 0.5), 0.03));
-      board.add(yellowLine(W(bx0 + 0.1, 0).x, W(bx1 - 0.1, 0).x, W(0, 0.45).z));
+      board.add(andenLargo(by0 - 0.9, 0.5));
+      board.add(yellowLine(-FAR, FAR, W(0, 0.45).z));
       add(estacion('Cargas', 5), 1.6, by0 - 0.35);
       add(tanque(0.9), bx1 - 0.45, 1.95);
       add(senal(0.8), bx0 + 0.3, 0.62, 0); add(senal(0.8), bx0 + 0.3, 2.62, 0);
@@ -268,8 +293,8 @@ const TREN = (() => {
 
     if (scene === 'vagon') {
       // tres coches cortados (sin techo) sobre la vía; afuera, el andén
-      board.add(plat(W(bx0 + 0.1, by0 + 0.15), W(bx1 - 0.1, 0.5), 0.03));
-      board.add(yellowLine(W(bx0 + 0.1, 0).x, W(bx1 - 0.1, 0).x, W(0, 0.48).z));
+      board.add(andenLargo(by0 - 0.9, 0.5));
+      board.add(yellowLine(-FAR, FAR, W(0, 0.48).z));
       const coachX = [[-0.45, 2.45], [2.55, 5.45], [5.55, 8.45]];
       const teak = mat(0x7a4526, { roughness: 0.55 }), teakD = mat(0x4e2a17), cream = mat(0xe8d8b0), floorM = mat(0x8a6440, { roughness: 0.85 }), seatM = mat(0x3f5f44, { roughness: 0.7 }), brass = mat(0xc9a24a, { metalness: 0.8, roughness: 0.3 }), under = mat(0x1b1c21, { metalness: 0.3 });
       const gz0 = 0.55, gz1 = 2.5, Hw = 0.42;
@@ -322,11 +347,11 @@ const TREN = (() => {
     }
 
     if (scene === 'techo') {
-      board.add(plat(W(bx0 + 0.1, by0 + 0.4), W(bx1 - 0.1, 1.5), 0.03, 0x8f887c));
-      board.add(yellowLine(W(bx0 + 0.1, 0).x, W(bx1 - 0.1, 0).x, W(0, 1.42).z));
+      board.add(andenLargo(by0 + 0.1, 1.5, 0x8f887c));
+      board.add(yellowLine(-FAR, FAR, W(0, 1.42).z));
       add(estacion('Uspallata', 7), 2.2, by0 + 0.95);
       const rz = W(0, 2).z;
-      board.add(rails(W(bx0 + 0.05, 0).x, W(bx1 - 0.05, 0).x, rz));
+      board.add(rails(-FAR, FAR, rz));
       const w1 = [0.55, 2.45], w2 = [2.6, 5.45];
       const mk = (r, lads) => {
         const x0 = W(r[0], 0).x, x1 = W(r[1], 0).x, c = (x0 + x1) / 2;
@@ -345,9 +370,9 @@ const TREN = (() => {
     if (scene === 'puente') {
       // río Mendoza: columna x = 3, de arriba a abajo
       const rx0 = W(2.45, 0).x, rx1 = W(3.55, 0).x, zt = W(0, by0).z, zb = W(0, by1).z;
-      const wt = water(rx1 - rx0, zb - zt); wt.position.x = (rx0 + rx1) / 2; wt.position.z = (zt + zb) / 2; board.add(wt);
+      const wt = water(rx1 - rx0, 44); wt.position.x = (rx0 + rx1) / 2; wt.position.z = 2; board.add(wt);
       api.tick.push(t => { wt.userData.tex.offset.y = -t * 0.25; });
-      for (let k = 0; k < 9; k++) {
+      for (let k = -6; k < 17; k++) {
         const gy = by0 + 0.2 + k * (by1 - by0 - 0.4) / 8;
         if (Math.abs(gy - 1) < 0.6 || Math.abs(gy - 2) < 0.6) continue;
         add(roca(k % 2 === 0, 0.7 + (k % 3) * 0.2), 2.45 + (k % 2) * 0.05, gy, k);
@@ -357,7 +382,7 @@ const TREN = (() => {
       [1, 2].forEach(gy => add(piece('puente_hierro', { len: (rx1 - rx0) * 1.55, keep: true }, () => { const g = new THREE.Group(); const d = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.5), mat(0x6e2a22)); d.position.y = 0.05; g.add(d); return g; }), 3, gy));
       // tren frenado sobre el puente (los techos son puntos del tablero)
       const rz = W(0, 2).z;
-      board.add(rails(W(bx0 + 0.05, 0).x, W(bx1 - 0.05, 0).x, rz));
+      board.add(rails(-FAR, FAR, rz));
       const x0 = W(0.55, 0).x, xm = W(2.95, 0).x, x1 = W(5.45, 0).x;
       const ca = coche(xm - x0 - 0.1, [[W(1, 0).x - (x0 + xm) / 2, -1], [W(1, 0).x - (x0 + xm) / 2, 1]]); ca.position.set((x0 + xm) / 2, 0, rz); board.add(ca);
       const cb = coche(x1 - xm - 0.1, [[W(5, 0).x - (xm + x1) / 2, -1], [W(5, 0).x - (xm + x1) / 2, 1]]); cb.position.set((xm + x1) / 2, 0, rz); board.add(cb);
@@ -383,7 +408,7 @@ const TREN = (() => {
     api.trains.forEach((tr, i) => {
       const set = trainSet([['loco'], ['furgon', 3.2], ['furgon', 3.2]]);
       set.visible = false; set.position.z = tr.z; board.add(set);
-      tr.set = set; tr.x0 = W(bx0, 0).x; tr.x1 = W(bx1, 0).x;
+      tr.set = set; tr.x0 = -14; tr.x1 = 14;   // entra y sale por afuera de la pantalla
     });
     applyKit();
     let tNow = 0;
@@ -570,10 +595,10 @@ const TREN = (() => {
     const l = new THREE.PointLight(queen ? 0xffd890 : 0xffc880, 0.9, 4.5, 2); l.position.set(0, 1.4, 0.4); g.add(l);
     return g;
   }
-  // Público en un punto de escondite: dos grupos de gente en las esquinas de atrás y uno chico adelante
+  // Público en un punto de escondite: dos grupos de gente en las esquinas de atrás (adelante no, taparían el punto)
   function crowdSpot(board, p) {
-    [[-0.6, -0.68, 0.2, 0.78], [0.68, -0.6, -0.5, 0.74], [-0.7, 0.62, 2.6, 0.6]].forEach(([dx, dz, r, sc], i) => {
-      const g = piece('gente', { s: sc }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.1 * sc, 10), mat([0x8a2846, 0x4f7a9a, 0xc9a33a][i])); m.position.y = 0.55 * sc; return shadow(m); });
+    [[-0.62, -0.8, 0.2, 0.82], [0.7, -0.74, -0.4, 0.8]].forEach(([dx, dz, r, sc], i) => {
+      const g = piece(['gente_c', 'gente_b', 'gente'][i], { s: sc * 1.18 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 1.1 * sc, 10), mat([0x8a2846, 0x4f7a9a, 0xc9a33a][i])); m.position.y = 0.55 * sc; return shadow(m); });
       g.position.set(p.x + dx, p.y, p.z + dz); g.rotation.y = r; board.add(g);
     });
   }
@@ -614,49 +639,45 @@ const TREN = (() => {
     const pts = [];
     for (let i = 0; i <= 24; i++) { const u = i / 24, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag; pts.push(p); }
     const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1f })); board.add(wire);
-    for (let i = 1; i < n; i++) {
-      const u = i / n, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag + 0.05;
-      const c = cols[i % cols.length], m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.4 }));
-      m.position.copy(p); board.add(m);
-    }
+    const L = []; for (let i = 1; i < n; i++) { const u = i / n, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag + 0.05; L.push({ x: p.x, y: p.y, z: p.z, c: cols[i % cols.length] }); }
+    board.add(ENTORNO.instancias(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), L, false));
   }
 
   function buildVia(scene, board, toW, LV, LVD, box, add, api) {
     const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
-    const a0 = W(bx0, by0), a1 = W(bx1, by1), wW = a1.x - a0.x, wD = a1.z - a0.z;
+    const F = ENTORNO.FAR, a0 = W(bx0, by0), a1 = W(bx1, by1), wW = F * 2, wD = F * 2;
     let sd = (LVD.name.length * 97) % 2147483647 || 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const GENTE = ['gente', 'gente_b', 'gente_c']; let ng = scene.length;
     // vereda de baldosas en toda la maqueta
     const vt = veredaTex().clone(); vt.needsUpdate = true; vt.repeat.set(wW / 1.2, wD / 1.2);
     const ver = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, wD - 0.12), mat(0xffffff, { map: vt, roughness: 0.92 }));
-    ver.rotation.x = -Math.PI / 2; ver.position.set((a0.x + a1.x) / 2, 0.006, (a0.z + a1.z) / 2); ver.receiveShadow = true; board.add(ver);
+    ver.rotation.x = -Math.PI / 2; ver.position.set(0, 0.006, a0.z - 4 + F); ver.receiveShadow = true; board.add(ver);
     // la calle del desfile: asfalto, cordones y las líneas blancas de la Vía Blanca
     const rows = { sanmartin: [1], reflectores: [3], carro: [1], entrecarros: [1, 2], reina: [1] }[scene] || [];
     if (rows.length) {
       const y0 = Math.min(...rows) - 0.5, y1 = Math.max(...rows) + 0.5, z0 = W(0, y0).z, z1 = W(0, y1).z;
       const at = asfaltoTex().clone(); at.needsUpdate = true; at.repeat.set(wW / 2, (z1 - z0) / 2);
       const st = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.12, z1 - z0), mat(0xffffff, { map: at, roughness: 0.96 }));
-      st.rotation.x = -Math.PI / 2; st.position.set((a0.x + a1.x) / 2, 0.01, (z0 + z1) / 2); st.receiveShadow = true; board.add(st);
+      st.rotation.x = -Math.PI / 2; st.position.set(0, 0.01, (z0 + z1) / 2); st.receiveShadow = true; board.add(st);
       const curb = mat(0xc4bcab, { roughness: 0.8 }), white = mat(0xf2efe6, { roughness: 0.6, emissive: 0x333028, emissiveIntensity: 0.4 });
-      [z0, z1].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.12, 0.07, 0.14), curb); c.position.set((a0.x + a1.x) / 2, 0.035, z); c.receiveShadow = true; board.add(c); });
-      [z0 + 0.22, z1 - 0.22].forEach(z => { const l = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.4, 0.07), white); l.rotation.x = -Math.PI / 2; l.position.set((a0.x + a1.x) / 2, 0.014, z); board.add(l); });
-      for (let x = a0.x + 0.6; x < a1.x - 0.6; x += 1.1) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.06), white); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.014, (z0 + z1) / 2); board.add(d); }
+      [z0, z1].forEach(z => { const c = new THREE.Mesh(new THREE.BoxGeometry(wW - 0.12, 0.07, 0.14), curb); c.position.set(0, 0.035, z); c.receiveShadow = true; board.add(c); });
+      [z0 + 0.22, z1 - 0.22].forEach(z => { const l = new THREE.Mesh(new THREE.PlaneGeometry(wW - 0.4, 0.07), white); l.rotation.x = -Math.PI / 2; l.position.set(0, 0.014, z); board.add(l); });
+      for (let x = -F + 0.6; x < F; x += 1.1) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.06), white); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.014, (z0 + z1) / 2); board.add(d); }
     }
     // fachadas al fondo (lado de atrás) y sobre el costado izquierdo
     const FA = [['fachada_a', 4.1], ['fachada_b', 3.3], ['fachada_c', 3.7]];
     const fs = 0.92;
-    let x = a0.x + 0.15, k = scene.length % 3;
-    while (x < a1.x - 1.2) {
-      const [n, w] = FA[k++ % 3], ww = w * fs;
-      const f = piece(n, { s: fs }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1, 3.0, 0.7), mat([0xc99a5b, 0xc98b86, 0x8fb2c0][k % 3])); m.position.y = 1.5; return shadow(m); });
-      f.position.set(Math.min(x + ww / 2, a1.x - ww / 2 - 0.1), 0, a0.z + 0.55); board.add(f);
-      x += ww + 0.04;
-    }
-    let z = a0.z + 0.55 + 2.2; k = 1;
-    while (z < a1.z - 1.6) {
-      const [n, w] = FA[k++ % 3], ww = w * fs;
-      const f = piece(n, { s: fs }, null); f.position.set(a0.x + 0.55, 0, z + ww / 2); f.rotation.y = Math.PI / 2; board.add(f);
-      z += ww + 0.04;
-    }
+    // la cuadra sigue para los dos lados, y atrás asoma otra manzana más alta
+    [[a0.z + 0.55, 0, scene.length % 3], [a0.z - 3.4, 1.1, (scene.length + 1) % 3]].forEach(([z, y, k0], fila) => {
+      const list = { fachada_a: [], fachada_b: [], fachada_c: [] }; let x = -F + 6 + fila * 1.7, k = k0;
+      while (x < F - 4) {
+        const [n, w] = FA[k++ % 3], ww = w * fs;
+        // cada tanto una bocacalle
+        if (k % 7 !== 3 || Math.abs(x) < 9) list[n].push({ x: x + ww / 2, y, z, s: fs });
+        x += ww + 0.04;
+      }
+      Object.keys(list).forEach(n => board.add(scatter(n, list[n], fila === 0)));
+    });
     // plátanos y farolas en la vereda de atrás, con guirnaldas entre farola y farola
     const backZ = (gy) => W(0, gy).z;
     const treeY = by0 + (LVD.pad ? LVD.pad.t : 1.5) * 0.62;
@@ -669,7 +690,7 @@ const TREN = (() => {
     for (let gx = bx0 + 0.9; gx < bx1 - 0.5; gx += 2.6) lampRow.push(gx);
     lampRow.forEach((gx, i) => {
       add(piece('farola', { s: 0.95 }, () => P.farol(true)), gx, lampY, Math.PI / 2);
-      if (i % 2 === 0) { const l = new THREE.PointLight(0xffc27a, 0.8, 6, 2); const p = W(gx, lampY); l.position.set(p.x, 2.4, p.z); board.add(l); }
+      if (i % 2 === 0) { const l = new THREE.PointLight(0xffc27a, 0.8, 7, 2); const p = W(gx, lampY); l.position.set(p.x, 2.4, p.z); board.add(l); }
     });
     // guirnaldas de fachada a fachada sobre la vereda de atrás
     for (let gx = bx0 + 1; gx < bx1 - 1.2; gx += 2.6) garland(board, W(gx, by0 + 0.4).setY(2.7), W(gx + 2.6, by0 + 0.4).setY(2.7), 0.5);
@@ -677,11 +698,11 @@ const TREN = (() => {
     if (scene !== 'plaza') {
       for (let gx = bx0 + 1.7; gx < bx1 - 0.6; gx += 2.6) {
         add(piece('valla', { s: 0.85 }, null), gx, by1 - 0.5, 0);
-        add(piece('gente', { s: 0.66 + R() * 0.08 }, null), gx + 0.15, by1 - 0.22, Math.PI + (R() - 0.5) * 0.8);
+        add(piece(GENTE[ng++ % 3], { s: 0.86 }, null), gx + 0.15, by1 - 0.22, Math.PI + (R() - 0.5) * 0.8);
       }
     }
     // gente mirando desde la vereda de atrás
-    for (let gx = bx0 + 1.3; gx < bx1 - 0.6; gx += 2) if (R() < 0.7) add(piece('gente', { s: 0.75 }, null), gx, treeY + 0.45, (R() - 0.5) * 0.9);
+    for (let gx = bx0 + 1.3; gx < bx1 - 0.6; gx += 2) if (R() < 0.7) add(piece(GENTE[ng++ % 3], { s: 0.92 }, null), gx, treeY + 0.45, (R() - 0.5) * 0.9);
     // tribuna de las autoridades en los niveles de los carros
     if (scene === 'carro' || scene === 'reina' || scene === 'entrecarros') {
       add(piece('tribuna', { s: 0.82 }, null), (bx0 + bx1) / 2 + (scene === 'reina' ? 1.5 : -1.2), by0 + 0.95, 0);
@@ -733,7 +754,7 @@ const TREN = (() => {
   function hostagePost() { return piece('poste', { s: 1.0 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8), mat(0x7a5636)); m.position.y = 0.75; return shadow(m); }); }
 
   function buildTeatro(scene, board, toW, LV, LVD, box, add, api) {
-    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy);
+    const [bx0, by0, bx1, by1] = box, W = (gx, gy) => toW(gx, gy), FARX = ENTORNO.FAR;
     const H = LVD.heights || {}, hOf = k => H[k] || 0;
     let sd = (LVD.name.length * 131) % 2147483647 || 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const xs = [...LV.nodes.keys()].map(k => +k.split(',')[0]), ys = [...LV.nodes.keys()].map(k => +k.split(',')[1]);
@@ -741,16 +762,17 @@ const TREN = (() => {
     const stage = ['luces', 'bastidores', 'rehen', 'zorro'].includes(scene);
     // piso: tablas en el escenario; en el Parque, ripio con canteros
     const a0 = W(bx0, by0), a1 = W(bx1, by1);
-    if (stage) {
+    if (scene !== 'portones' && scene !== 'graderias') {
       const f0 = W(nx0 - 0.7, ny0 - 0.7), f1 = W(nx1 + 0.7, ny1 + 0.7);
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(f1.x - f0.x, f1.z - f0.z), texMat(tablasTex(), (f1.x - f0.x) / 3, (f1.z - f0.z) / 3, scene === 'bastidores' ? { color: 0x9a8a7a } : {}));
       fl.rotation.x = -Math.PI / 2; fl.position.set((f0.x + f1.x) / 2, 0.006, (f0.z + f1.z) / 2); fl.receiveShadow = true; board.add(fl);
       // borde del escenario adelante, con candilejas encendidas
       const edge = new THREE.Mesh(new THREE.BoxGeometry(f1.x - f0.x, 0.14, 0.18), mat(0x4a2a1c)); edge.position.set((f0.x + f1.x) / 2, 0.07, f1.z); edge.castShadow = true; board.add(edge);
       for (let x = f0.x + 0.6; x < f1.x - 0.3; x += 1.1) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffe2a0, emissive: 0xffc860, emissiveIntensity: 1.6 })); b.position.set(x, 0.16, f1.z); board.add(b); }
-    } else {
-      const g = new THREE.Mesh(new THREE.PlaneGeometry(a1.x - a0.x - 0.12, a1.z - a0.z - 0.12), texMat(veredaTex(), (a1.x - a0.x) / 1.6, (a1.z - a0.z) / 1.6, { color: 0xb9ad98 }));
-      g.rotation.x = -Math.PI / 2; g.position.set((a0.x + a1.x) / 2, 0.005, (a0.z + a1.z) / 2); g.receiveShadow = true; board.add(g);
+    } else if (scene === 'portones') {
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(FARX * 2, a1.z - a0.z - 1.4), texMat(veredaTex(), FARX * 2 / 1.6, (a1.z - a0.z) / 1.6, { color: 0xb9ad98 }));   // la avenida del Parque
+      g.rotation.x = -Math.PI / 2; g.position.set(0, 0.012, (a0.z + a1.z) / 2 + 0.2); g.receiveShadow = true; board.add(g);
+      const hx = W(3, 0).x, sen = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 14), texMat(veredaTex(), 1.6, 8.7, { color: 0xb9ad98 })); sen.rotation.x = -Math.PI / 2; sen.position.set(hx, 0.011, a0.z - 5); sen.receiveShadow = true; board.add(sen);   // y el paseo que entra por el portón
     }
     // graderías: cada fila con altura es un escalón de piedra; las escaleras unen filas
     const stoneTop = texMat(piedraTex(), 3, 1), stoneFront = texMat(piedraTex(), 3, 0.5, { color: 0xd9cdb8 });
@@ -762,11 +784,7 @@ const TREN = (() => {
       const lip = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.06, 0.12), mat(0xe6dccb, { roughness: 0.8 })); lip.position.set(b.position.x, h + 0.01, p1.z - 0.04); board.add(lip);
       return b;
     };
-    for (const y in rowsH) tier(+y - 0.5, +y + 0.5, rowsH[y]);
-    if (scene === 'graderias') {   // filas de adorno que siguen subiendo hacia el fondo
-      const top = rowsH[ny0] || 0;
-      tier(by0 + 0.15, ny0 - 0.5, top + 0.9, bx0 + 0.2, bx1 - 0.2); tier(ny0 - 1.2, ny0 - 0.5, top + 0.45, bx0 + 0.2, bx1 - 0.2);
-    }
+    if (scene !== 'graderias') for (const y in rowsH) tier(+y - 0.5, +y + 0.5, rowsH[y]);   // las de las graderías las arma ENTORNO.anfiteatro, en semicírculo
     const stepM = mat(0xd8ccb6, { roughness: 0.85 });
     const done = new Set();
     for (const [a, ns] of LV.adj) for (const b of ns) {
@@ -819,16 +837,10 @@ const TREN = (() => {
       farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 - 0.6, by1 - 0.5);
       add(piece('cerro_gloria', { s: 0.5 }, null), bx1 - 1.7, by0 + 0.9);
     }
-    if (scene === 'graderias') {
-      const top = (rowsH[ny0] || 0) + 0.9;
-      columna(bx0 + 0.45, by0 + 0.5, 0.9, top); columna(bx1 - 0.45, by0 + 0.5, 0.9, top); columna((nx0 + nx1) / 2, by0 + 0.4, 0.75, top);
-      pino(bx0 + 0.4, by1 - 0.5, 2.3); pino(bx1 - 0.4, by1 - 0.4, 2.6);
-      farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3);
-      for (let i = 0; i < 6; i++) add(piece('pino', { h: 2.2 + R() }, null), bx0 + 0.6 + i * (bx1 - bx0 - 1.2) / 5, by0 + 0.2).position.y = top;
-    }
+    if (scene === 'graderias') { farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3); }
+    // las graderías quedan a la vista: el telón ya no las tapa, solo hay columnas y torres a los costados
     if (scene === 'luces' || scene === 'rehen' || scene === 'zorro') {
-      backdrop(scene === 'zorro' ? 1.0 : 1.1);
-      columna(bx0 + 0.4, by0 + 0.7, 0.85); columna(bx1 - 0.4, by0 + 0.7, 0.85);
+      columna(nx0 - 0.95, ny0 - 0.75, 0.95); columna(nx1 + 0.95, ny0 - 0.75, 0.95); columna(nx0 + 0.9, ny0 - 0.95, 0.7); columna(nx1 - 0.9, ny0 - 0.95, 0.7);
     }
     if (scene === 'luces') { pino(bx0 + 0.4, by1 - 0.5, 2.2); farola(bx1 - 0.5, by1 - 0.4); }
     if (scene === 'bastidores') {
@@ -843,7 +855,6 @@ const TREN = (() => {
     if (scene === 'rehen') { pino(bx1 - 0.4, by1 - 0.5, 2.3); farola(bx0 + 0.5, by1 - 0.4); }
     if (scene === 'zorro') {
       add(piece('camioneta', { s: 0.82 }, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 1.0), mat(0x6e1a2c)); m.position.y = 0.5; return shadow(m); }), nx1 + 1.25, ny1 - 0.05, -Math.PI / 2);
-      add(piece('cerro_gloria', { s: 0.42 }, null), bx1 - 1.5, by0 + 1.0);
       columna(3, 2, 0.7);   // en el hueco del medio, una columna caída de la escenografía
       pino(bx0 + 0.4, by1 - 0.5, 2.3); farola(bx1 - 0.5, 1.2);
     }
@@ -851,5 +862,5 @@ const TREN = (() => {
     const fill = new THREE.PointLight(stage ? 0xffb07a : 0xbfd0ff, 0.6, 14, 2); const pc = W((nx0 + nx1) / 2, ny1 + 1); fill.position.set(pc.x, 3.5, pc.z); board.add(fill);
   }
 
-  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, piece, FLOAT_Y };
+  return { loadKit, build, has, applyKit, kitClone, crateMesh, stonePile, floatMesh, crowdSpot, reflectorTower, hostagePost, piece, scatter, piedraTex: () => piedraTex(), size: n => KIT[n] && KIT[n].size, FLOAT_Y };
 })();

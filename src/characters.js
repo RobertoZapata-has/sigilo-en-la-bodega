@@ -121,7 +121,7 @@ const CHARS = (() => {
           if (!o.isMesh) return;
           o.castShadow = true; o.frustumCulled = false;
           const m = o.material;
-          if (m && m.map) { m.emissiveMap = m.map; m.emissive = new THREE.Color(0x6a6460); m.roughness = 0.8; m.metalness = 0; m.needsUpdate = true; }
+          if (m && m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; m.emissiveMap = m.map; m.emissive = new THREE.Color(0x3a3632); m.roughness = 0.8; m.metalness = 0; m.needsUpdate = true; }
         });
         const box = new THREE.Box3().setFromObject(g.scene);
         // Los objetos sueltos (la corona) se centran sobre su base, por si vinieron corridos
@@ -455,7 +455,10 @@ const CHARS = (() => {
       if (ch.dog) animateDog(ch, dt, t); else if (ch.model) animateModel(ch, dt, t); else animate(ch, dt, t);
     }
   }
-  function release(root) { if (root && root.userData.ch) root.userData.ch.dead = true; }
+  function release(root) {
+    if (root) root.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose(); });   // cada pieza del personaje guarda una textura con sus huesos
+    if (root && root.userData.ch) root.userData.ch.dead = true;
+  }
 
   return { build, tick, release, PAL, loadModel, has: k => !!MODELS[k], set onModel(f) { onModel = f; }, notify: k => onModel && onModel(k) };
 })();

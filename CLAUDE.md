@@ -33,6 +33,7 @@ Capítulos: 1 La finca (hecho), 2 El Trasandino (hecho), 3 La playa de camiones 
 - `src/levels.js`: niveles. El mapa es texto: posiciones pares = puntos (`o`, `S` inicio, `G` salida), `-` y `|` = caminos. Campos extra: `theme`, `pad` (borde en casilleros), `heights` (altura de un punto, ej. la pasarela), `chapter`, `zones` (tramos de cámara) y `finale` (dónde está el Zorro junto a la corona).
 - `src/characters.js`: personajes. Muñecos articulados hechos en código (Pedro, Clara, vigía, sereno) con modos `idle`, `walk`, `push`, `surprised`, `cheer`, `down`. Si se carga un modelo GLB (`CHARS.loadModel`), lo usa en vez del muñeco: si el modelo trae un clip con el nombre del modo (`walk`, `idle`, `surprised`, `push`, `cheer`) lo reproduce; si no, cae en `walk`/`idle` y mueve el cuerpo por código. `surprised` y `push` se reproducen una vez y quedan en la pose final.
 - `src/decor.js`: escenarios hechos en código (bloque de piedra, galpón, barricas, piletas con pasarela, viñedos, faroles).
+- `src/entorno.js`: suelo, cielo, sierras y todo lo que rodea al tablero (`ENTORNO`).
 - `src/game.js`: escena Three.js r128, cámara ortográfica isométrica, animaciones, controles, pantalla de elección de personaje.
 - `tools/build.py`: arma `docs/index.html` y `docs/sw.js` (correr después de cada cambio). `docs/` es lo que publica GitHub Pages.
 - `tools/glb_a_js.py`: convierte un `.glb` en `dist/pedro_model.js` (la página publicada en claude.ai no sirve archivos .glb, pero sí .js).
@@ -85,7 +86,7 @@ Rober juega con el celular acostado. Primero se probó una cámara que saltaba p
 
 ## Campaña de 30 niveles (diseño acordado el 25/10/2026)
 
-El diseño completo está en el doc "Sigilo en la bodega — Diseño de la campaña" (claude.ai/artifact/WYqQoznNhtx4Ns6Wh5N2C4): 5 capítulos de 6 niveles (La finca, El andén del Trasandino, La playa de camiones, La Vía Blanca, El Teatro Griego), una mecánica nueva por capítulo, cada nivel es una isla-maqueta flotando sobre Mendoza.
+El diseño completo está en el doc "Sigilo en la bodega — Diseño de la campaña" (claude.ai/artifact/WYqQoznNhtx4Ns6Wh5N2C4): 5 capítulos de 6 niveles (La finca, El andén del Trasandino, La playa de camiones, La Vía Blanca, El Teatro Griego), una mecánica nueva por capítulo, cada nivel era una isla-maqueta flotando sobre Mendoza (desde el 27/12/2026 ya no flota: ver "Entorno completo").
 Decisiones: en el final del capítulo 4 el Zorro se lleva como rehén al personaje que no elegiste; las viñetas de historia van con texto puesto por el juego (las imágenes de Gemini sin texto); los guardias noqueados quedan atados al costado.
 
 Capítulo 1 (hecho el 25/10/2026):
@@ -178,8 +179,39 @@ Rober dijo que la portada, la interfaz y las letras se veían "muy IA" y eligió
   `DECOR.finca` y `DECOR.bodega` los usan con `TREN.piece` (ahora exportado); la versión de formas simples queda mientras carga. La bodega reemplaza al galpón de Hunyuan3D en el nivel 6 y en el patio (nivel 5). Los niveles con acequia llevan el molino y los demás (menos el del tapial) la casa en un rincón libre del fondo.
 - `tools/kit_base.py`: utilidades de Blender para armar kits (se corre en Blender con `exec(open(ruta).read())`). Ojo: al exportar con un "Cube" en la escena "Scene", el GLB salía con dos escenas y la de por defecto era la del cubo; se corrigió dejando solo la escena `SigiloKit`.
 
+## Personajes rehechos con MPFB y perro nuevo (19/12/2026)
+
+- Rober pidió personajes más lindos usando **MPFB** (MakeHuman para Blender, ya instalado en su Blender 5.2). Vio la prueba de Pedro y eligió seguir con MPFB para los cinco aunque la cara sea más realista que la de los modelos de Hunyuan.
+- Archivos de trabajo en `C:\Users\User\3D Objects\banda\mpfb\`: `pedro_mpfb.blend`, `clara_mpfb.blend`, `vigia_mpfb.blend`, `sereno_mpfb.blend`, `zorro_mpfb.blend`, `perro_nuevo.blend`, y las herramientas `mpfb_lib.py` (personajes) y `perro_nuevo.py` (perro). Se usan en Blender con `exec(open(ruta, encoding="utf-8").read())`. Importante: el MCP de Blender no guarda variables entre llamadas, así que hay que volver a cargar la librería en cada llamada.
+- Cómo se arma cada uno (`mpfb_lib.py`):
+  1. `crear()`: humano MPFB (sexo, edad, peso, etc.), cabeza un poco más grande, rig `game_engine`, piel MAKESKIN, ojos low-poly, cejas, pelo y ropa del catálogo de MakeHuman.
+  2. `tenir()`: recolorea la textura de la ropa (por color, por función como `azulado`, o por zona de la textura).
+  3. `armar()`: copia las piezas con las máscaras aplicadas, endereza los antebrazos (MPFB los trae doblados), achica cada pieza (el cuerpo a ~7.000 triángulos), junta todo en `Nombre_juego` a 1,80 m, agranda la cabeza ×1,25 y las manos ×1,12 (`cabezon`), pasa los pesos de los 53 huesos de MPFB a los 21 del juego (`MAPA`) y arma el `Rig` de siempre, con los mismos clips (`animar` de `pipe.py` + `tied.py`).
+  4. Piezas hechas con código: `panuelo()` (pañuelo de Clara, gorro del vigía), `gorro()` con pompón, `poncho()` (tela que cae sobre los hombros siguiendo el cuerpo, con rayas), `angostar()` (la pollera larga del sereno se angosta y pasa por faldón de sobretodo).
+  5. `exportar_juego()`: texturas de ropa a 512, piel a 1024, GLB a `banda\mpfb\nombre.glb`.
+- Qué lleva cada uno: **Pedro** `male_casualsuit05` (campera teñida caqui), `toigo_ankle_boots_male`, pelo `short02` y barba `wdg_scruffy_beard` canosos, cejas `eyebrow009`, mochila vieja de `explorador.blend` en el hueso `chest`. **Clara** `male_worksuit01` (overol), `toigo_flats`, trenza `braid01`, pañuelo petróleo hecho con código, tacho de `clara.blend` en `hips`. **Vigía** `male_casualsuit03` gris y pantalón oscuro, `shoes03`, bigote `rehmanpolanski_moustache_viking`, gorro con pompón y poncho bordó con rayas hechos con código. **Sereno** viejo, `male_elegantsuit01` y `toigo_long_full_skirt` teñidos bordó (sobretodo), gorra `jujube_newsboy_cap`, bigote y barba canosos, farol de `sereno.blend` en `hand.R` (sigue llamándose `Farol`, el juego lo busca por nombre). **Zorro** `toigo_male_suit_3` con saco bordó, camisa y corbata negras, pelo `short04` engominado, bigote.
+- Para el juego los GLB se achican con gltf-transform (`webp` para texturas y `quantize` para la malla; three r128 lo soporta) antes de pasarlos a `docs/*_model.js`: cada uno queda en ~0,9-1,6 MB. En `assets/modelos/` quedan los GLB de Blender sin achicar; los de Hunyuan quedaron en `assets/modelos/viejos/`.
+- **Perro nuevo** (`perro_nuevo.py`): hecho con tubos y esferas suavizados, mismas piezas y pivotes que antes (`perro_cuerpo`, `perro_collar`, `perro_cabeza`, `perro_cola`, `perro_pata_dd/di/td/ti`), con hocico y panza claros, montura oscura en el lomo, orejas caídas, ojos con brillo, collar con chapita y lengüita. `assets/modelos/playa/perro.glb` → clave `perro` de `docs/playa_model.js`. Ojo: `playa_kit.blend` todavía tiene el perro viejo; el nuevo está en `banda\mpfb\perro_nuevo.blend`.
+- Retratos de la página de inicio (`inicio/*.webp`) rehechos con los modelos nuevos.
+- La versión de `docs/sw.js` la pone `tools/build.py`.
+
+## Entorno completo, cámara a lo largo y anfiteatro (27/12/2026)
+
+Rober dijo que le molestaba "que sea una plataforma que vuela en la pantalla", que se jugara a lo largo de la pantalla y que el último capítulo se viera como el anfiteatro. Se hizo todo desde el chat, sin la PC, partiendo de la versión de GitHub.
+- **`src/entorno.js` (`ENTORNO`)**: reemplaza al bloque de piedra. `build` arma suelo que sigue hasta salirse de la pantalla (textura dibujada en canvas + colores por vértice), un telón pintado en canvas (cielo, sol o luna, estrellas, cordillera facetada, bruma) paralelo a la pantalla, matas de pasto y piedras. `decorar` pone lo propio de cada capítulo: viñedos y álamos (finca), postes y cerros (tren), alambrado y camiones (playa), manzanas enteras (Vía Blanca), pinos (Parque). `ajustes` define distancias y piso. El grupo está girado como la cámara y se rearma si se gira el celular (`buildEntorno` en game.js). Nada debe terminar en un borde a la vista: calles, vías, andenes, tapial y acequia llegan a ±`ENTORNO.FAR`.
+- **Anfiteatro** (`ENTORNO.anfiteatro`): graderías en semicírculo (tramo recto + arcos), pasillos con escalones y luces, cerro con pinos y torres de luz, como el Teatro Griego Frank Romero Day. En el nivel 26 las filas del juego son las primeras de la gradería (`primeras`). El telón de fondo del kit ya no se usa porque las tapaba.
+- **Cámara**: acostado, `AZ_WIDE` = 0,33 (casi de frente): el nivel entero entra en la pantalla y la cámara queda quieta (`nodesRect`, `MAX_H`, `VISTA_H`); parado, sigue en diagonal y acompaña al jugador. El botón Mapa solo aparece si hace falta (y en el Teatro, para ver el anfiteatro entero).
+- **Controles acostado**: botones en columna a la derecha; Piedra y Quedarse muestran el nombre solo cuando se pueden usar. El toque elige el punto más cercano al dedo.
+- **Colores**: las texturas de los GLB se dibujaban dos veces más oscuras (el juego no convierte la salida a sRGB). Ahora se cargan con `map.encoding = LinearEncoding` en characters.js, decor.js y trasandino.js. No sacarlo.
+- Personajes 28% más grandes (`FIG` = 1,56). Lo que va delante de la última fila se corre solo hacia adelante (`add` en `TREN.build`) para no tapar puntos.
+- **Público nuevo** de la Vía Blanca (`assets/modelos/entorno/gente*.glb`): poses quietas sacadas de los personajes, con ropa de colores, una sola malla por grupo. `vina_lejos.glb` es la viña liviana para lo lejano. Kit: `python3 tools/pack_kit.py assets/modelos/entorno docs/entorno_model.js KIT_ENTORNO`. La pieza `vina.glb` bajó de 3.000 a 1.690 triángulos.
+- `TREN.scatter(nombre, lista)`: muchas copias de una pieza en una tanda de dibujo. Usarla para todo lo que se repite.
+- Memoria y fluidez: `disposeGroup` suelta texturas y materiales del nivel anterior y `CHARS.release` las texturas de huesos (antes se acumulaban ~40 por nivel); `cuidarFluidez` baja la definición si el celular no llega.
+- Ilustraciones de los niveles 15 a 30 rehechas con capturas nuevas y filtro de pintura.
+- Prueba: se jugaron los 30 niveles tocando la pantalla con la solución del resolvedor, acostado y parado.
+
 ## Ideas pendientes
 
 - Pantallas de capítulo con las imágenes de Gemini de fondo.
-- Modelo propio del guarda en Blender (hoy usa el del vigía).
+- Modelo propio del guarda en Blender (hoy usa el del vigía). Se puede hacer con `mpfb_lib.py` como los demás.
 - Ilustraciones de Canva para los capítulos 3 a 5 (hoy son capturas con filtro).

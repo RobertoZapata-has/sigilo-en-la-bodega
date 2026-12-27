@@ -9,7 +9,7 @@ out_dir = root / 'docs'
 read = lambda n: (src / n).read_text(encoding='utf-8')
 page = read('page.html')
 page = page.replace('/*__LOGIC__*/', read('logic.js')).replace('/*__LEVELS__*/', read('levels.js'))
-page = page.replace('/*__GAME__*/', '\n'.join(read(n) for n in ('characters.js', 'decor.js', 'trasandino.js', 'game.js')))
+page = page.replace('/*__GAME__*/', '\n'.join(read(n) for n in ('characters.js', 'decor.js', 'entorno.js', 'trasandino.js', 'game.js')))
 version = time.strftime('%Y%m%d%H%M')
 page = page.replace('__VERSION__', version)
 (out_dir / 'index.html').write_text(page, encoding='utf-8')

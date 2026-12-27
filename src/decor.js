@@ -283,7 +283,7 @@ const DECOR = (() => {
             geo.computeBoundingBox(); const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3());
             geo.translate(-c.x, -bb.min.y, -c.z); geo.computeBoundingBox(); geo.userData.keep = true;
             const mt = mesh.material;
-            if (mt.map) { mt.emissiveMap = mt.map; mt.emissive = new THREE.Color(n === 'galpon' || n === 'pila' ? 0x8a847c : 0x6a6460); }
+            if (mt.map) { mt.map.encoding = THREE.LinearEncoding; mt.map.needsUpdate = true; mt.emissiveMap = mt.map; mt.emissive = new THREE.Color(0x1e1c1a); }
             mt.roughness = 0.85; mt.metalness = 0; mt.metalnessMap = null;
             const boost = { pila: 1.9, galpon: 1.25 }[n]; if (boost) mt.color.setScalar(boost);
             PROPS[n] = { geo, mat: mt, size: geo.boundingBox.getSize(new THREE.Vector3()) };

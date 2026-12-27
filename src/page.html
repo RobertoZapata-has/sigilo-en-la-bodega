@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sigilo en la bodega</title>
+<meta name="claude:search" content="Sigilo en la bodega: juego de puzzle por turnos en 3D ambientado en Mendoza en 1974, con 30 niveles en cinco lugares: una finca, el tren Trasandino, una playa de camiones, la Vía Blanca y el Teatro Griego. Se avanza de punto en punto esquivando guardias para recuperar la corona de la Vendimia. Estilo maqueta, parecido a Lara Croft GO o Hitman GO.">
 <meta name="description" content="Puzzle de sigilo por turnos. Mendoza, 1974: seguí a la banda del Zorro Funes sin que te vean.">
 <meta name="theme-color" content="#17142a">
 <link rel="manifest" href="manifest.json">
@@ -139,6 +140,7 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
   display: flex; align-items: flex-start; gap: 12px;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 14px 18px;
   pointer-events: none;
+  background: linear-gradient(180deg, rgba(14,10,32,.42), rgba(14,10,32,.2) 55%, transparent);
 }
 .plate { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
 .lv-badge {
@@ -384,9 +386,15 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
   .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
   .lv-badge { width: 40px; height: 40px; font-size: 19px; }
   .hud h1 { font-size: 21px; }
-  .dock { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .db { width: 46px; height: 46px; }
-  .tip { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); left: auto; right: 14px; transform: none; width: min(340px, 44%); }
+  /* los botones van en columna a la derecha, así no tapan el tablero */
+  .dock { left: auto; transform: none; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; flex-direction: column; align-items: flex-end; gap: 10px; max-width: none; width: 46px; }
+  .db { width: 46px; height: 46px; flex-shrink: 0; }
+  .db.pill { height: 46px; padding: 0 14px 0 11px; white-space: nowrap; }
+  .db.pill:disabled { width: 46px; padding: 0; }
+  .db.pill:disabled .lb, .db.pill:disabled .cnt { display: none; }
+  .counter span, .lv-chap { color: var(--bone); }
+  .tip { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); right: auto; transform: none; width: min(560px, calc(100% - 100px)); padding: 9px 10px; }
+  .tip p { font-size: 14px; line-height: 1.35; margin: 2px 0 0; }
   .picker { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: 20px; }
   .picker .logo { grid-column: 1; grid-row: 1; align-self: center; }
   .logo .w1 { font-size: clamp(54px, 11vw, 110px); }
