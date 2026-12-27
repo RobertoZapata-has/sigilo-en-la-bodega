@@ -283,8 +283,7 @@ function placeHostage(freed, anim) {
   const p = wp(LV.hostage), h = hostage.m, ch = chOf(h);
   hostage.post.position.set(p.x, p.y, p.z - 0.42);
   const tied = new THREE.Vector3(p.x, p.y, p.z - 0.16), free = new THREE.Vector3(p.x + 0.55, p.y, p.z - 0.55);
-  tieUp(h, !freed);
-  if (h.userData.rope) h.userData.rope.visible = !freed;
+  tieUp(h, !freed, 'idle');
   ch.mode = freed ? 'cheer' : 'idle';
   h.quaternion.setFromAxisAngle(Y, freed ? angleOf(0, 1) + 0.6 : 0);
   if (!anim) { h.position.copy(freed ? free : tied); return Promise.resolve(); }
@@ -371,26 +370,32 @@ const TIE_D = [[1, -1], [-1, 1], [-1, -1], [1, 1]];   // primero los costados vi
 function tiedSpot(i) {
   const e = state.en[i], used = new Set();
   state.en.forEach((o, j) => { if (j < i && !o.alive && o.pos === e.pos) used.add(j); });
-  const n = [...used].length;                    // si cayeron dos en el mismo punto, el segundo va a otra esquina
-  const [dx, dz] = TIE_D[n % 4];
-  const p = wp(e.pos), off = 0.92;
+  const n = [...used].length, p = wp(e.pos);     // si cayeron dos en el mismo punto, el segundo va a otra esquina
+  if (LVD.theme === 'teatro' && LVD.heights) {   // en las graderías no hay lugar adelante ni atrás: queda sentado a lo largo del escalón
+    const sx = n % 2 ? -1 : 1;
+    return { pos: new THREE.Vector3(p.x + sx * 0.55, p.y, p.z - 0.62), ang: angleOf(sx, 0) };
+  }
+  let ops = TIE_D.slice(n % 4).concat(TIE_D.slice(0, n % 4)), off = 0.92;
+  if (LVD.extra === 'acequia') {   // que no quede sentado en el agua
+    const ys = [...new Set([...LV.nodes.keys()].map(k => P(k)[1]))].sort((a, b) => a - b), y = P(e.pos)[1];
+    const lado = y === ys[0] ? -1 : y === ys[1] ? 1 : 0; if (lado) ops = ops.filter(d => d[1] === lado);
+  }
+  // que no quede encima de un farol, una barrica o un arbusto (ni él ni sus piernas)
+  const obst = board.children.filter(o => o.userData.obst).map(o => o.position);
+  const aire = ([dx, dz]) => Math.min(9, ...obst.map(o => Math.min(...[1, 1.55].map(k => Math.hypot(o.x - p.x - dx * off * k, o.z - p.z - dz * off * k)))));
+  const [dx, dz] = ops.find(d => aire(d) > 0.7) || ops.slice().sort((a, b) => aire(b) - aire(a))[0];
   return { pos: new THREE.Vector3(p.x + dx * off, p.y, p.z + dz * off), ang: angleOf(dx, dz) };
 }
-function tieUp(m, on) {
-  const ch = chOf(m);
-  if (!m.userData.rope) {
-    const rope = new THREE.Group(), mt = new THREE.MeshStandardMaterial({ color: 0xc8a46a, roughness: 0.9 });
-    [0.27, 0.36].forEach(y => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 20), mt); t.rotation.x = Math.PI / 2; t.position.set(0, y, -0.04); rope.add(t); });
-    m.add(rope); m.userData.rope = rope;
-  }
-  m.userData.rope.visible = on && ch.model;
+function tieUp(m, on, mode = 'tied') {
+  if (on && !m.userData.rope) m.userData.rope = CHARS.rope(m, mode);
+  if (m.userData.rope) m.userData.rope.visible = on;
   // el farol del sereno se apaga cuando lo atan
   m.traverse(o => { if (o.isPointLight) o.visible = !on; if (o.name === 'Farol') o.visible = !on; });
 }
 function placeTied(m, i) {
   const t = tiedSpot(i), ch = chOf(m);
   m.position.copy(t.pos);
-  if (ch.model && ch.kind !== 'zorro') { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }   // el Zorro no tiene clip de atado: queda tirado
+  if (ch.model) { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }
   else { m.quaternion.copy(lyingQuat()); ch.mode = 'down'; }
   tieUp(m, true);
 }
@@ -408,8 +413,14 @@ function badge(text, bg, fg, kind) {
   if (!BADGES[key]) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const x = cv.getContext('2d');
-    x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = bg; x.fill();
-    x.lineWidth = 6; x.strokeStyle = '#d8b25e'; x.stroke();
+    // medallón con relieve, como los carteles: canto oscuro, aro de oro, cara hundida y un brillo arriba
+    const disc = (y, r, f) => { x.beginPath(); x.arc(64, y, r, 0, Math.PI * 2); x.fillStyle = f; x.fill(); };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 7; x.shadowOffsetY = 3; disc(66, 55, '#3a1c0b'); x.restore();
+    const oro = x.createLinearGradient(20, 8, 108, 118);
+    [[0, '#fff0b8'], [0.2, '#e9b94e'], [0.42, '#a86c17'], [0.56, '#f6d47c'], [0.78, '#b87a1f'], [1, '#6f420b']].forEach(([o, c]) => oro.addColorStop(o, c));
+    disc(61, 55, oro); disc(61, 47, '#2c1307'); disc(62, 45.5, bg);
+    const br = x.createLinearGradient(0, 16, 0, 108); br.addColorStop(0, 'rgba(0,0,0,.4)'); br.addColorStop(0.16, 'rgba(255,255,255,.28)'); br.addColorStop(0.5, 'rgba(255,255,255,0)'); br.addColorStop(1, 'rgba(0,0,0,.3)');
+    disc(62, 45.5, br);
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
     if (kind === 'luz') {   // palanca de luces: foquito prendido o apagado
       const on = text === 'on';
@@ -425,7 +436,7 @@ function badge(text, bg, fg, kind) {
     const t = new THREE.CanvasTexture(cv);
     BADGES[key] = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
   }
-  const s = new THREE.Sprite(BADGES[key]); s.scale.set(0.72, 0.72, 1); s.renderOrder = 5;
+  const s = new THREE.Sprite(BADGES[key]); s.scale.set(0.8, 0.8, 1); s.renderOrder = 5;
   return s;
 }
 function drawMarkers() {
@@ -562,7 +573,7 @@ async function knockOut(m, dir, i) {
   await tween(260, u => { tipQuat(m, dir, ease(u), base); m.position.copy(p0).addScaledVector(dir, 0.35 * u); });
   const t = tiedSpot(i), p1 = m.position.clone(), q1 = m.quaternion.clone();
   const q2 = new THREE.Quaternion().setFromAxisAngle(Y, t.ang);
-  if (chOf(m).model) chOf(m).mode = 'tied';
+  if (chOf(m).model) { chOf(m).mode = 'tied'; tieUp(m, true); }
   await tween(380, u => {
     const e = ease(u);
     m.position.lerpVectors(p1, t.pos, e); m.position.y += Math.sin(Math.PI * u) * 0.35;
@@ -753,7 +764,7 @@ function afterTurn() {
     if (!prevBest || n < prevBest) { best[idx] = n; saveBest(); }
     const perfect = n === min;
     const grapes = perfect ? 3 : n <= min + 2 ? 2 : 1;
-    $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<svg class="${k < grapes ? '' : 'off'}" viewBox="0 0 34 40"><use href="#uva"/></svg>`).join('');
+    $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<img src="ui/racimo.webp" alt="" class="${k < grapes ? 'on' : 'off'}" style="--i:${k}">`).join('');
     $('#winGrapes').setAttribute('aria-label', `${grapes} de 3 racimos`);
     $('#winTitle').textContent = perfect ? '¡Perfecto!' : '¡Pasaste!';
     $('#winMoves').textContent = n; $('#winMin').textContent = min;
@@ -878,7 +889,7 @@ function openLevels() {
     const li = document.createElement('li'); li.className = 'chap-block';
     const [n, name] = g.key.split(' · ');
     const head = document.createElement('div'); head.className = 'chap-head';
-    if (g.art) head.style.backgroundImage = `url("${g.art}")`;
+    if (g.art) head.style.setProperty('--art', `url("${g.art}")`);
     head.innerHTML = '<span><small></small></span>';
     head.querySelector('span').append(name || n); head.querySelector('small').textContent = name ? n : '';
     const tiles = document.createElement('div'); tiles.className = 'tiles';
@@ -886,7 +897,7 @@ function openLevels() {
       const b = document.createElement('button'); b.className = 'tile';
       b.setAttribute('aria-current', i === idx ? 'true' : 'false');
       const gr = grapesFor(i);
-      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<i class="${k < gr ? 'on' : ''}"></i>`).join('')}</span>`;
+      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<img src="ui/racimo-chico.webp" alt="" class="${k < gr ? 'on' : 'off'}">`).join('')}</span>`;
       b.querySelector('.t').textContent = LEVELS[i].name;
       b.onclick = () => buildLevel(i);
       tiles.appendChild(b);
@@ -1026,7 +1037,7 @@ function setupPicker() {
   const gx = glowC.getContext('2d'), gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
   gg.addColorStop(0, 'rgba(255,190,150,.32)'); gg.addColorStop(1, 'rgba(255,190,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2; pool.scale.set(1.25, 0.8, 1); pool.position.y = 0.002; s.add(pool);
+  pool.rotation.x = -Math.PI / 2; pool.scale.set(0.7, 0.5, 1); pool.position.y = 0.002; s.add(pool);
   const c = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   c.position.set(0, 1.25, 3.7); c.lookAt(0, 0.58, 0);
   const pedro = CHARS.build('pedro'); pedro.position.x = -0.6; s.add(pedro);
@@ -1039,7 +1050,8 @@ function renderPicker(t) {
   if (!W || !H) return;
   if (pkCanvas.width !== Math.round(W * pk.r.getPixelRatio())) { pk.r.setSize(W, H, false); }
   // encuadre: los dos enteros, con los pies a 3/4 de la altura (abajo van los botones con los nombres)
-  const asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.05 / (k * asp), 2.0 / k), vh = k * d, cy = 0.27 * vh;
+  // (con el celular acostado los botones ocupan más, así que van un poco más arriba y más lejos)
+  const bajo = H < 400, asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.15 / (k * asp), (bajo ? 2.05 : 2.0) / k), vh = k * d, cy = (bajo ? 0.2 : 0.27) * vh;
   pk.c.aspect = asp; pk.c.fov = 30;
   pk.c.position.set(0, cy + 0.55, d); pk.c.lookAt(0, cy, 0);
   pk.c.updateProjectionMatrix();

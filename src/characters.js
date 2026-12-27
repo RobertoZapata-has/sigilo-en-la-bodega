@@ -102,7 +102,10 @@ const CHARS = (() => {
 
   // Modelos 3D animados (Pedro: hecho en Blender, ver CLAUDE.md). Si no cargan, queda el muñeco de bloques.
   const MODELS = {};
-  const MODEL_H = { pedro: 1.17, clara: 1.12, vigia: 1.14, sereno: 1.17, zorro: 1.19, corona: 0.4 };
+  const MODEL_H = { corona: 0.4 };
+  // Altura de la cabeza de cada personaje (hueso "head"). Se mide así y no por la caja del modelo, porque
+  // la mochila, el gorro o el tacho agrandaban la caja y el personaje salía más chico que los demás.
+  const HEAD_H = { pedro: 0.95, clara: 0.89, vigia: 0.92, sereno: 0.92, zorro: 0.97 };
   let onModel = null;
   function loadModel(kind, url) {
     if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return Promise.resolve(false);
@@ -130,7 +133,9 @@ const CHARS = (() => {
           g.scene.children.forEach(o => { o.position.x -= c.x; o.position.z -= c.z; o.position.y -= box.min.y; });
           g.scene.traverse(o => { if (o.isMesh && o.material) { o.material.emissive = new THREE.Color(0xc8a050); o.material.emissiveIntensity = 0.55; } });
         }
-        MODELS[kind] = { gltf: g, scale: MODEL_H[kind] / (box.max.y - box.min.y) };
+        const head = HEAD_H[kind] && g.scene.getObjectByName('head');
+        if (head) g.scene.updateMatrixWorld(true);
+        MODELS[kind] = { gltf: g, scale: head ? HEAD_H[kind] / head.getWorldPosition(new THREE.Vector3()).y : (MODEL_H[kind] || 1.17) / (box.max.y - box.min.y) };
         if (onModel) onModel(kind);
         res(true);
       }, () => res(false));
@@ -447,6 +452,90 @@ const CHARS = (() => {
     r.chest.scale.y = ch.mode === 'idle' ? 1 + Math.sin(t * 2.2 + ch.seed) * 0.014 : 1;
   }
 
+  // ---------- La soga ----------
+  // Se hace a medida: se pone al personaje en la pose, se corta el cuerpo a la altura del pecho y la soga
+  // sigue ese contorno (cuerpo y brazos juntos). Va colgada del hueso del pecho, así se mueve con él.
+  const ROPES = {};
+  let ropeMat = null;
+  function ropeMaterial() {
+    if (ropeMat) return ropeMat;
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d');
+    x.fillStyle = '#d9b878'; x.fillRect(0, 0, 32, 32); x.lineWidth = 5; x.strokeStyle = '#8a6434';
+    for (let i = -32; i < 64; i += 16) { x.beginPath(); x.moveTo(i, 34); x.lineTo(i + 22, -2); x.stroke(); }
+    x.lineWidth = 2; x.strokeStyle = '#f3dca6'; for (let i = -40; i < 64; i += 16) { x.beginPath(); x.moveTo(i, 34); x.lineTo(i + 22, -2); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 1);
+    return ropeMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0x2a1c0a });
+  }
+  function hull2(P) {   // contorno convexo (cadena monótona)
+    P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const half = L => { const H = []; for (const p of L) { while (H.length > 1 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+    return half(P).concat(half(P.slice().reverse()));
+  }
+  function ropeParts(kind, mode) {
+    const key = kind + mode; if (ROPES[key]) return ROPES[key];
+    const tmp = new THREE.Scene(), root = build(kind), ch = root.userData.ch; tmp.add(root); ch.mode = mode;
+    for (let i = 0; i < 12; i++) animateModel(ch, 0.1, i * 0.1);
+    root.updateMatrixWorld(true);
+    const chest = root.getObjectByName('chest'), neck = root.getObjectByName('neck');
+    const inv = new THREE.Matrix4().copy(chest.matrixWorld).invert(), top = neck.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv).y;
+    const pts = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b0 = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isMesh || !o.geometry.attributes.position) return;
+      const p = o.geometry.attributes.position, S = p.normalized ? (p.array.BYTES_PER_ELEMENT === 2 ? 32767 : 127) : 1;
+      if (!o.isSkinnedMesh) {   // la mochila; lo que cuelga de la cintura o de la mano, no
+        let q = o, ok = false; while (q) { if (q === chest) ok = true; if (/hand|forearm|head/.test(q.name)) return; q = q.parent; }
+        if (ok) for (let i = 0; i < p.count; i += 2) pts.push(v.fromBufferAttribute(p, i).divideScalar(S).applyMatrix4(o.matrixWorld).applyMatrix4(inv).toArray());
+        return;
+      }
+      if (/eyebrow|low-poly|short0|beard|moustache|gorr|panuelo|braid|skirt|boots|shoes|flats/.test(o.material.name)) return;
+      const J = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, D = W.normalized ? (W.array.BYTES_PER_ELEMENT === 1 ? 255 : 65535) : 1;
+      const mats = o.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i]));
+      const no = o.skeleton.bones.map(b => /hips|thigh|shin|foot|toe|head|neck|hand/.test(b.name));
+      for (let i = 0; i < p.count; i += 2) {
+        const w = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)], j = [J.getX(i), J.getY(i), J.getZ(i), J.getW(i)];
+        if (no[j[w.indexOf(Math.max(...w))]]) continue;
+        v.fromBufferAttribute(p, i).divideScalar(S).applyMatrix4(o.bindMatrix); a.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) if (w[k]) a.addScaledVector(b0.copy(v).applyMatrix4(mats[j[k]]), w[k] / D);
+        pts.push(a.applyMatrix4(inv).toArray());
+      }
+    });
+    if (mode !== 'tied') for (const x of [-0.05, 0.05]) for (let y = 0; y < 1.2; y += 0.02) pts.push(a.set(x, y, -0.2).applyMatrix4(root.matrixWorld).applyMatrix4(inv).toArray());   // el poste
+    const r = 0.021, out = [];
+    let front = null;
+    [0.30, 0.46, 0.62, 0.78].forEach((f, n) => {
+      const y0 = top * f, H = hull2(pts.filter(q => Math.abs(q[1] - y0) < top * 0.12).map(q => [q[0], q[2]]));
+      if (H.length < 5) return;
+      const cx = H.reduce((s, q) => s + q[0], 0) / H.length, cz = H.reduce((s, q) => s + q[1], 0) / H.length;
+      // el contorno por ángulo, un poco afuera, y suavizado
+      const N = 28, R = [];
+      for (let i = 0; i < N; i++) {
+        const t = i / N * Math.PI * 2, dx = Math.cos(t), dz = Math.sin(t); let best = 0;
+        for (let k = 0; k < H.length; k++) {
+          const A = H[k], B = H[(k + 1) % H.length], ex = B[0] - A[0], ez = B[1] - A[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+          const px = A[0] - cx, pz = A[1] - cz, u = (px * ez - pz * ex) / den, w = (px * dz - pz * dx) / den; if (u > 0 && w >= -1e-6 && w <= 1 + 1e-6) best = Math.max(best, u);
+        }
+        R.push(best + r * 0.75);
+      }
+      const C = R.map((q, i) => { const t = i / N * Math.PI * 2; return new THREE.Vector3(cx + Math.cos(t) * q, y0 + Math.sin(t * 1 + n * 2.1) * 0.012, cz + Math.sin(t) * q); });
+      const curve = new THREE.CatmullRomCurve3(C, true);
+      out.push(new THREE.TubeGeometry(curve, 72, r, 7, true));
+      if (n === 1) front = C[Math.round(N / 4)].clone();
+    });
+    if (front) {   // nudo adelante, con las dos puntas colgando
+      const k = new THREE.TorusKnotGeometry(r * 1.15, r * 0.72, 40, 6); k.translate(front.x, front.y + top * 0.08, front.z + r * 0.9); out.push(k);
+      for (const sd of [-1, 1]) out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([front.clone().add(new THREE.Vector3(0, top * 0.08, r)), front.clone().add(new THREE.Vector3(sd * 0.05, -0.02, r * 2.2)), front.clone().add(new THREE.Vector3(sd * 0.065, -0.12, r * 1.8))]), 10, r * 0.8, 6, false));
+    }
+    tmp.remove(root); release(root);
+    return ROPES[key] = out;
+  }
+  function rope(root, mode) {
+    const chest = root.getObjectByName('chest'); if (!chest || !root.userData.ch.model) return null;
+    const g = new THREE.Group();
+    ropeParts(root.userData.ch.kind, mode).forEach(geo => { const m = new THREE.Mesh(geo, ropeMaterial()); m.castShadow = true; m.frustumCulled = false; g.add(m); });
+    chest.add(g); return g;
+  }
+
   function tick(dt, t) {
     for (let i = ALL.length - 1; i >= 0; i--) {
       const ch = ALL[i];
@@ -460,5 +549,5 @@ const CHARS = (() => {
     if (root && root.userData.ch) root.userData.ch.dead = true;
   }
 
-  return { build, tick, release, PAL, loadModel, has: k => !!MODELS[k], set onModel(f) { onModel = f; }, notify: k => onModel && onModel(k) };
+  return { build, rope, tick, release, PAL, loadModel, has: k => !!MODELS[k], set onModel(f) { onModel = f; }, notify: k => onModel && onModel(k) };
 })();

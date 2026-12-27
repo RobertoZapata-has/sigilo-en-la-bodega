@@ -147,7 +147,7 @@ Se hizo en paralelo a lo de arriba y se fusionó a mano el 1/11 (fusión de tres
 - Ilustraciones del capítulo 4: capturas del juego con filtro de pintura (no hay créditos de Canva).
 - El nivel 22 tenía al capataz y a un vigía en el mismo punto al empezar: se corrigió el `start` de la ronda (7).
 
-## Interfaz nueva "moderna y simple" (29/11/2026)
+## Interfaz nueva "moderna y simple" (29/11/2026; el aspecto cambió el 27/12, ver "Carteles en relieve")
 
 Rober dijo que la portada, la interfaz y las letras se veían "muy IA" y eligió el estilo moderno simple, tipo Lara Croft GO. Reemplaza a la etiqueta de vino del 1/11:
 - Una sola familia tipográfica: **Archivo** (Google Fonts, con eje de ancho `wdth`; el logo usa 125 y peso 900). Nada de mayúsculas espaciadas ni filetes dorados.
@@ -209,6 +209,16 @@ Rober dijo que le molestaba "que sea una plataforma que vuela en la pantalla", q
 - Memoria y fluidez: `disposeGroup` suelta texturas y materiales del nivel anterior y `CHARS.release` las texturas de huesos (antes se acumulaban ~40 por nivel); `cuidarFluidez` baja la definición si el celular no llega.
 - Ilustraciones de los niveles 15 a 30 rehechas con capturas nuevas y filtro de pintura.
 - Prueba: se jugaron los 30 niveles tocando la pantalla con la solución del resolvedor, acostado y parado.
+
+## Carteles en relieve, soga a medida y racimos (27/12/2026)
+
+Rober pidió que los carteles y botones tuvieran relieve 3D "como el ludo", racimos más realistas al ganar, y avisó que la soga quedaba afuera del cuerpo y que Pedro se veía más chico. Reemplaza al aspecto plano del 29/11 (la tipografía Archivo y la ubicación de las cosas siguen igual).
+- **Interfaz** (page.html, sección "relieve 3D"): los mismos materiales del Ludo Cuyano. Madera (`docs/ui/madera.jpg`) para carteles y botones, marco de oro (`--oro`, va en el borde con `border-box`) y malbec lustrado para la acción principal. Título y movidas son cartelitos; ganar, perder, capítulo y postal son carteles con marco. Los cartelitos del tablero (`badge` en game.js) son medallones con aro de oro.
+- **Racimos**: `docs/ui/racimo.webp` y `racimo-chico.webp`, hechos en Blender con `tools/racimo.py` (corre sin abrir Blender: `pip install bpy`). El que no ganaste es el mismo racimo como hueco oscuro.
+- **Altura de los personajes**: se mide por la altura de la cabeza (`HEAD_H` en characters.js, hueso `head`), no por la caja del modelo: la mochila agrandaba la caja y Pedro salía un 25% más chico.
+- **Soga** (`CHARS.rope`): se calcula cortando el cuerpo a la altura del pecho y siguiendo ese contorno; cuelga del hueso `chest`. Hay una por personaje y pose (`tied` sentado, `idle` para el rehén con el poste). El Zorro ahora también queda sentado y atado.
+- `tiedSpot`: busca una esquina sin faroles, barricas ni arbustos (`userData.obst`), fuera del agua en la acequia y a lo largo del escalón en las graderías.
+- `vigia.glb`: había 40 puntos del poncho sin hueso (`neutral_bone`) que se estiraban como palitos al atarlo, y la camisa atravesaba el poncho. Corregido en `assets/modelos/` y en `docs/`; si se vuelve a exportar desde `vigia_mpfb.blend`, hay que revisar los pesos del cuello del poncho.
 
 ## Ideas pendientes
 

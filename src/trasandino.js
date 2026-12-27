@@ -240,7 +240,7 @@ const TREN = (() => {
     slots = slots.filter(s => !s.done);
     const filaMax = Math.max(...[...LV.nodes.values()].map(n => n.y));
     // lo que va delante de la última fila se corre hacia el que mira, para que no tape los puntos
-    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy > filaMax + 0.45 ? gy + (LVD.theme === 'via' ? 1.15 : 0.75) : gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy > filaMax + 0.45 ? gy + (LVD.theme === 'via' ? 1.15 : 0.75) : gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const api = { tick: [], trains: [], doors: [] };
     const [bx0, by0, bx1, by1] = box;
     const W = (gx, gy) => toW(gx, gy), FAR = ENTORNO.FAR;
@@ -834,7 +834,7 @@ const TREN = (() => {
         [0.3, 1.35].forEach(y => { const t = new THREE.Mesh(new THREE.BoxGeometry(p1.x - p0.x, 0.04, 0.04), bar); t.position.set((p0.x + p1.x) / 2, y, p0.z); board.add(t); });
       });
       pino(bx0 + 0.5, by0 + 1.1); pino(bx1 - 0.5, by0 + 1.2); pino(bx1 - 0.5, 1.6); pino(bx0 + 0.45, 2.3, 2.4);
-      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 - 0.6, by1 - 0.5);
+      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 + 0.35, by1 - 0.5);
       add(piece('cerro_gloria', { s: 0.5 }, null), bx1 - 1.7, by0 + 0.9);
     }
     if (scene === 'graderias') { farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3); }

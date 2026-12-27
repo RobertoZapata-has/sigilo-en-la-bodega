@@ -208,7 +208,7 @@ const DECOR = (() => {
     const glass = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.11), new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffb04a, emissiveIntensity: 1.3 }));
     glass.position.y = 1.05; g.add(glass);
     if (withLight) { const l = new THREE.PointLight(0xffb45a, 1.0, 4.2, 2); l.position.y = 1.05; g.add(l); }
-    post.castShadow = true;
+    post.castShadow = true; g.scale.setScalar(1.4);   // más alto que las personas
     return g;
   }
 
@@ -347,7 +347,7 @@ const DECOR = (() => {
       return Math.hypot(x - ax - vx * t, y - ay - vy * t);
     };
     const clear = (x, y, m = 0.42) => nodes.every(n => Math.hypot(x - n.x, y - n.y) > m + 0.12) && segs.every(sg => dSeg(x, y, sg) > m);
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const hole = (fallback, make) => { const g = new THREE.Group(); g.add(fallback); return slot(g, make); };
     const [gx0, gy0, gx1, gy1] = box;
     const taken = [];   // lugares ocupados por piezas grandes, en casilleros
@@ -458,7 +458,7 @@ const DECOR = (() => {
   // ---------- Capítulo 1: la bodega ----------
   function bodega(board, toW, SP, hBridge) {
     slots = [];
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const hole = (fallback, make) => { const g = new THREE.Group(); g.add(fallback); return slot(g, make); };
     // la bodega: edificio de adobe con frontón escalonado y portón (kit de la finca hecho en Blender)
     add(TREN.piece('bodega_finca', { h: 2.9 }, () => galpon(4.6, 2.3, 1.45, 0.75)), 0.75, -1.38);
@@ -664,7 +664,7 @@ const DECOR = (() => {
   }
 
   function anden(board, toW, SP, ROOF) {
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const W = (gx, gy) => toW(gx, gy);
     // andén de baldosas con línea amarilla de seguridad
     const a = W(-1.2, -0.75), b = W(7.6, 1.5);

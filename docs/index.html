@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <style>
-/* Interfaz "moderna y simple", al estilo de Lara Croft GO: una sola familia tipográfica (Archivo, con su eje de ancho),
-   colores planos, botones sólidos y redondos, nada de vidrio ni filetes dorados. El tablero manda. */
+/* Una sola familia tipográfica (Archivo, con su eje de ancho). La base son medidas y ubicación; el aspecto de
+   carteles y botones (madera, oro y malbec con relieve, como el Ludo Cuyano) está en la sección "relieve 3D". */
 :root {
   --night: #17142a;          /* cielo de fondo cuando no hay tablero */
   --ink: #1f1b33;            /* paneles: ciruela muy oscuro, sólido */
@@ -276,7 +276,6 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .chapter .btn-main { min-width: 210px; }
 #chapBox { background: var(--night); }
 #chapBox.has-art { background: linear-gradient(180deg, rgba(23,20,42,.1) 0%, rgba(23,20,42,.35) 38%, rgba(23,20,42,.96) 74%), var(--art) center top / cover no-repeat, var(--night); place-items: end center; padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
-#chapBox.has-art .chapter h2, #chapBox.has-art .chapter p { text-shadow: 0 2px 14px rgba(0,0,0,.6); }
 
 /* postal del lugar: aparece un momento al empezar */
 .postal {
@@ -376,23 +375,150 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
 .pk-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .link-btn { background: none; border: 0; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--bone); font-weight: 600; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(244,238,226,.4); }
 
+/* ---------- relieve 3D, de la misma familia que el Ludo Cuyano (27/12/2026) ----------
+   Tres materiales: madera (ui/madera.jpg) para carteles y botones, oro torneado para los marcos y malbec
+   lustrado para la acción principal. El marco es el borde (border-box) y la madera va adentro (padding-box). */
+:root {
+  --oro: linear-gradient(160deg, #fff0b8 0%, #e9b94e 18%, #a86c17 42%, #f6d47c 56%, #b87a1f 78%, #6f420b 100%);
+  --luz: linear-gradient(rgba(255,207,144,.22), rgba(0,0,0,.42));
+  --malbec-l: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,0) 46%, rgba(0,0,0,.24)), linear-gradient(#b02a50, #7a1630);
+  --canto: 0 5px 0 #3a1c0b, 0 6px 0 #b98232;
+  --hueco: inset 0 3px 7px rgba(0,0,0,.7), inset 0 -1px 1px rgba(255,207,143,.35);
+  --crema: #fff1d8;
+}
+.plate, .counter, .tip, .result, .caught, .chapter, .ios-help, .pk, .tile, .db, .menu-btn, .close-btn, .btn-alt {
+  border: 4px solid transparent; color: var(--crema);
+  background: var(--luz) padding-box, url(ui/madera.jpg) center / 420px padding-box, var(--oro) border-box;
+  box-shadow: var(--canto), 0 12px 20px rgba(0,0,0,.45), var(--hueco);
+}
+.db.pill, .btn-main, .play, .toast, .pk[aria-pressed="true"], .tile[aria-current="true"], .lv-badge, .chap-num {
+  border: 4px solid transparent; color: #fff3d6; text-shadow: 0 2px 2px #3d0516;
+  background: var(--malbec-l) padding-box, var(--oro) border-box;
+  box-shadow: var(--canto), 0 12px 20px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,183,200,.5), inset 0 -4px 6px rgba(61,5,22,.5);
+}
+.db:active:not(:disabled), .menu-btn:active, .close-btn:active, .btn-main:active, .btn-alt:active, .play:active, .tile:active, .pk:active {
+  transform: translateY(4px); box-shadow: 0 1px 0 #3a1c0b, 0 2px 0 #b98232, 0 4px 8px rgba(0,0,0,.4), var(--hueco);
+}
+.oro-txt, .result h2, .caught h2, .chapter h2, .ios-help h2, .route-top h2, .counter b {
+  color: #f7cf73; background: linear-gradient(#fff2c2, #f3c359 52%, #c98a28); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 1px rgba(0,0,0,.8));
+}
+/* arriba: el cartel del nivel y el de las movidas */
+.hud { background: none; align-items: stretch; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 16px; }
+.plate { flex: 0 1 auto; margin-right: auto; gap: 11px; padding: 5px 16px 5px 6px; border-radius: 18px; }
+.lv-badge { width: 44px; height: 44px; border-width: 3px; border-radius: 13px; box-shadow: 0 2px 5px rgba(0,0,0,.7), inset 0 2px 3px rgba(255,183,200,.5); }
+.hud h1 { text-shadow: 0 2px 2px rgba(0,0,0,.85); font-size: clamp(18px, 4.9vw, 25px); }
+.lv-chap { margin-top: 2px; color: #ecd2a4; text-shadow: 0 1px 2px rgba(0,0,0,.9); }
+.counter { padding: 4px 12px 5px; border-radius: 18px; text-align: center; display: grid; align-content: center; min-width: 74px; }
+.counter b { font-size: 28px; }
+.counter span { color: #ecd2a4; text-shadow: 0 1px 2px rgba(0,0,0,.9); white-space: nowrap; }
+.menu-btn { align-self: center; width: 54px; height: 54px; border-radius: 17px; }
+.menu-btn svg, .db svg, .close-btn svg { filter: drop-shadow(0 2px 1px rgba(0,0,0,.85)); }
+.menu-btn svg, .close-btn svg { stroke: var(--crema); }
+/* botones */
+.db { border-radius: 18px; }
+.db:disabled { opacity: 1; filter: saturate(.5) brightness(.66); }
+.db.gold { color: #4a1f06; background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0) 48%, rgba(120,60,0,.3)) padding-box, linear-gradient(#ffd566, #e39a1e) padding-box, var(--oro) border-box; box-shadow: var(--canto), 0 12px 20px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,255,255,.75), inset 0 -4px 6px rgba(140,80,0,.45); }
+.db.gold svg { filter: drop-shadow(0 1px 0 rgba(255,240,190,.8)); }
+.db[aria-pressed="true"] { color: #ffd866; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.3)) padding-box, url(ui/madera.jpg) center / 420px padding-box, var(--oro) border-box; box-shadow: 0 1px 0 #3a1c0b, inset 0 4px 9px rgba(0,0,0,.85); transform: translateY(4px); }
+.db.pill { border-radius: 19px; color: #fff3d6; }
+.db.pill .cnt { background: radial-gradient(circle at 35% 28%, #fff8da, #f4c75d 55%, #b87a1f); color: #4a0a1c; text-shadow: none; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.db.pill.on { color: #4a1f06; text-shadow: none; background: linear-gradient(rgba(255,255,255,.5), rgba(255,255,255,0) 50%) padding-box, linear-gradient(#ffd566, #e39a1e) padding-box, var(--oro) border-box; }
+.db.pill.glow { box-shadow: var(--canto), 0 0 0 5px rgba(255,216,102,.75), 0 0 22px 8px rgba(255,200,61,.6); }
+.btn-main, .btn-alt { border-radius: 18px; padding: 12px 16px; }
+.btn-alt { text-shadow: 0 2px 2px rgba(0,0,0,.8); }
+.play { border-width: 5px; border-radius: 24px; padding: 15px 30px; }
+.play svg { filter: drop-shadow(0 2px 2px #3d0516); }
+/* consejo y avisos */
+.tip { border-radius: 18px; padding: 11px 8px 11px 12px; }
+.tip p { text-shadow: 0 1px 2px rgba(0,0,0,.95); }
+.tip-ic { background: radial-gradient(circle at 35% 28%, #fff8da, #f4c75d 55%, #b87a1f); box-shadow: 0 2px 4px rgba(0,0,0,.7); }
+.tip-ic svg { stroke: #4a0a1c; }
+.tip button svg { stroke: #ecd2a4; }
+.toast { border-radius: 18px; padding: 8px 18px; width: max-content; }
+/* carteles grandes */
+.overlay { background: rgba(20,9,6,.66); }
+#lostBox { background: rgba(70,8,24,.74); }
+.result, .caught, .ios-help { width: min(410px, 100%); border-width: 7px; border-radius: 28px; padding: 20px 18px 20px; }
+.result p, .caught p, .chapter p, .ios-help .who { color: #f6e3c2; text-shadow: 0 1px 2px rgba(0,0,0,.95); }
+.stats span { color: #ecd2a4; text-shadow: 0 1px 2px rgba(0,0,0,.9); }
+.stats b { color: #fff1d8; text-shadow: 0 2px 2px rgba(0,0,0,.85); }
+.result p { margin-bottom: 18px; }
+/* los racimos van en un nicho de terciopelo, como el dado del Ludo; el que no ganaste queda como un hueco oscuro */
+.grapes {
+  margin: 14px auto 14px; padding: 12px 14px 10px; gap: 6px; align-items: center; width: max-content; max-width: 100%;
+  border: 5px solid transparent; border-radius: 22px;
+  background: radial-gradient(circle at 50% 30%, #8d1f3f, #4b0b1f 78%) padding-box, var(--oro) border-box;
+  box-shadow: 0 3px 8px rgba(0,0,0,.7), inset 0 7px 14px rgba(0,0,0,.8), inset 0 -1px 1px rgba(255,157,180,.35);
+}
+.grapes img { display: block; height: 116px; width: auto; filter: drop-shadow(0 6px 5px rgba(0,0,0,.65)); }
+.grapes img:nth-child(2) { height: 142px; }
+.grapes img.off { filter: brightness(0); opacity: .34; }
+.grapes img.on { animation: racimo .5s cubic-bezier(.3,1.6,.5,1) both; animation-delay: calc(.15s + var(--i) * .22s); }
+@keyframes racimo { from { opacity: 0; transform: translateY(-46px) scale(.5) rotate(-12deg); } }
+.caught .eye { background: radial-gradient(circle at 36% 28%, #fff8da, #f4c75d 55%, #b87a1f); box-shadow: 0 0 0 3px #5a300d, 0 5px 9px rgba(0,0,0,.7); }
+.caught .btn-main { color: #fff3d6; background: var(--malbec-l) padding-box, var(--oro) border-box; box-shadow: var(--canto), 0 12px 20px rgba(0,0,0,.45), inset 0 2px 3px rgba(255,183,200,.5); }
+.caught .btn-alt { background: var(--luz) padding-box, url(ui/madera.jpg) 20% 70% / 420px padding-box, var(--oro) border-box; }
+.chapter { border-width: 7px; border-radius: 28px; padding: 20px 20px 22px; }
+.chapter h2 { font-size: clamp(34px, 9.5vw, 56px); margin: 10px 0 10px; }
+.chapter p { margin-bottom: 20px; }
+.chap-num { border-width: 3px; border-radius: 12px; padding: 4px 12px; box-shadow: 0 2px 5px rgba(0,0,0,.7); }
+/* la postal, como un cuadro con marco dorado */
+.postal { border: 6px solid transparent; border-radius: 16px; background: var(--luz) padding-box, url(ui/madera.jpg) center / 420px padding-box, var(--oro) border-box; box-shadow: var(--canto), 0 14px 24px rgba(0,0,0,.5); }
+.postal strong { color: var(--crema); text-shadow: 0 1px 2px rgba(0,0,0,.95); }
+.postal small { color: #ecd2a4; text-shadow: 0 1px 2px rgba(0,0,0,.95); }
+/* menú de niveles */
+.sheet { background: linear-gradient(rgba(24,10,6,.62), rgba(24,10,6,.8)), url(ui/madera.jpg) center / 640px; }
+.close-btn { width: 52px; height: 52px; border-radius: 17px; }
+.chap-head { height: 100px; border: 5px solid transparent; border-radius: 18px; box-shadow: 0 4px 0 #3a1c0b, 0 9px 14px rgba(0,0,0,.5);
+  background: linear-gradient(90deg, rgba(23,10,12,.88), rgba(23,10,12,.1)) padding-box, var(--art, none) center / cover padding-box, var(--oro) border-box; }
+.chap-head::before { background: none; box-shadow: inset 0 4px 10px rgba(0,0,0,.75); border-radius: 13px; }
+.chap-head span { text-shadow: 0 2px 3px rgba(0,0,0,.9); }
+.chap-head small { color: #ecd2a4; }
+.tiles { gap: 13px 10px; margin-top: 14px; }
+.tile { border-width: 3px; border-radius: 16px; padding: 8px 9px 6px; min-height: 104px; box-shadow: 0 4px 0 #3a1c0b, 0 5px 0 #b98232, 0 9px 14px rgba(0,0,0,.45), var(--hueco); }
+.tile .n { color: #ffe3a1; text-shadow: 0 2px 2px rgba(0,0,0,.85); }
+.tile .t, .tile[aria-current="true"] .t { color: var(--crema); text-shadow: 0 1px 2px rgba(0,0,0,.95); }
+.tile .g { gap: 3px; }
+.tile .g img { width: 16px; height: 27px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.8)); }
+.tile .g img.off { filter: brightness(0); opacity: .38; }
+.legend { color: #ecd2a4; }
+/* portada */
+.logo .w1 { text-shadow: 0 1px 0 #d8ccb4, 0 3px 0 #a8977a, 0 5px 0 #6e1531, 0 12px 18px rgba(0,0,0,.45); }
+.pk { border-radius: 18px; padding: 7px 14px 8px; }
+.pk strong { text-shadow: 0 2px 2px rgba(0,0,0,.8); }
+.pk span, .pk[aria-pressed="true"] span { color: #f3dcb4; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.pk::before { box-shadow: 0 1px 2px rgba(0,0,0,.7); }
 @media (max-width: 420px) {
-  .counter b { font-size: 30px; }
+  .plate { padding-right: 11px; gap: 9px; }
+  .counter { min-width: 66px; padding: 4px 8px 5px; }
+  .hud { gap: 7px; padding-left: 9px; padding-right: 9px; }
+  .menu-btn { width: 50px; height: 50px; }
+  .hud h1 { font-size: 17px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+
+@media (max-width: 420px) {
+  .counter b { font-size: 26px; }
   .tip { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
   .pk { min-width: 0; flex: 1; max-width: 170px; }
 }
 /* Celular acostado: poca altura */
 @media (orientation: landscape) and (max-height: 520px) {
-  .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
-  .lv-badge { width: 40px; height: 40px; font-size: 19px; }
-  .hud h1 { font-size: 21px; }
+  .hud { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px)); padding-left: calc(12px + env(safe-area-inset-left, 0px)); }
+  .plate { padding: 3px 14px 3px 4px; border-radius: 16px; }
+  .lv-badge { width: 38px; height: 38px; font-size: 18px; border-radius: 11px; }
+  .hud h1 { font-size: 18px; }
+  .lv-chap { font-size: 12.5px; margin-top: 1px; }
+  .counter { padding: 1px 10px 2px; border-radius: 16px; }
+  .counter b { font-size: 22px; }
+  .counter span { font-size: 12px; }
+  .menu-btn { width: 50px; height: 50px; }
   /* los botones van en columna a la derecha, así no tapan el tablero */
-  .dock { left: auto; transform: none; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(70px + env(safe-area-inset-top, 0px)); bottom: auto; flex-direction: column; align-items: flex-end; gap: 10px; max-width: none; width: 46px; }
-  .db { width: 46px; height: 46px; flex-shrink: 0; }
-  .db.pill { height: 46px; padding: 0 14px 0 11px; white-space: nowrap; }
-  .db.pill:disabled { width: 46px; padding: 0; }
+  .dock { left: auto; transform: none; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(76px + env(safe-area-inset-top, 0px)); bottom: auto; flex-direction: column; align-items: flex-end; gap: 12px; max-width: none; width: 48px; }
+  .db { width: 48px; height: 48px; flex-shrink: 0; }
+  .db.pill { height: 48px; padding: 0 14px 0 11px; white-space: nowrap; }
+  .db.pill:disabled { width: 48px; padding: 0; }
   .db.pill:disabled .lb, .db.pill:disabled .cnt { display: none; }
-  .counter span, .lv-chap { color: var(--bone); }
   .tip { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); right: auto; transform: none; width: min(560px, calc(100% - 100px)); padding: 9px 10px; }
   .tip p { font-size: 14px; line-height: 1.35; margin: 2px 0 0; }
   .picker { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: 20px; }
@@ -400,25 +526,25 @@ canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: blo
   .logo .w1 { font-size: clamp(54px, 11vw, 110px); }
   .pk-stage { grid-column: 2; grid-row: 1 / span 2; }
   .pk-foot { grid-column: 1; grid-row: 2; justify-items: start; }
-  .chapter h2 { font-size: 38px; }
+  .chapter { width: min(640px, 100%); padding: 12px 18px 16px; }
+  .chapter h2 { font-size: 34px; margin: 7px 0; }
+  .chapter p { font-size: 15.5px; line-height: 1.42; max-width: none; margin-bottom: 12px; }
+  #chapBox.has-art { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  /* ganaste: los racimos a la izquierda y el resto a la derecha */
+  .result { width: min(700px, 100%); display: grid; grid-template-columns: auto 1fr; column-gap: 22px; align-items: center; padding: 14px 20px 18px 16px; }
+  .result h2 { font-size: 40px; }
+  .result .grapes { grid-column: 1; grid-row: 1 / span 4; margin: 0; }
+  .result > :not(.grapes) { grid-column: 2; }
+  .result p { margin-bottom: 12px; }
+  .stats { margin: 6px 0 4px; }
+  .caught { width: min(560px, 100%); padding: 12px 20px 18px; }
+  .caught .eye { width: 54px; height: 54px; margin-bottom: 8px; }
+  .caught .eye svg { width: 30px; height: 30px; }
+  .caught h2 { font-size: 30px; margin-bottom: 6px; }
+  .caught p { max-width: none; margin-bottom: 14px; font-size: 15px; line-height: 1.4; }
 }
-@media (prefers-reduced-motion: reduce) { .tip, .db, .postal { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tip, .db, .postal { transition: none; } .grapes img.on { animation: none; } }
 </style>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="uva" viewBox="0 0 34 40">
-      <path d="M17 8 C17 3.5 20.5 1 25 1.5 C24 6 20.5 8 17 8 Z" fill="#7fae3e"/>
-      <path d="M17 8 V11" stroke="#7a5a30" stroke-width="2" stroke-linecap="round"/>
-      <g fill="#c2456f">
-        <circle cx="9" cy="15" r="5.2"/><circle cx="17" cy="14" r="5.2"/><circle cx="25" cy="15" r="5.2"/>
-        <circle cx="13" cy="23" r="5.2"/><circle cx="21" cy="23" r="5.2"/>
-        <circle cx="17" cy="31" r="5.2"/>
-      </g>
-      <g fill="#f08aab"><circle cx="7.5" cy="13.5" r="1.5"/><circle cx="15.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="21.5" r="1.5"/><circle cx="15.5" cy="29.5" r="1.5"/></g>
-    </symbol>
-  </defs>
-</svg>
 
 <div class="app">
   <div class="stage" id="stage">
@@ -1732,7 +1858,10 @@ const CHARS = (() => {
 
   // Modelos 3D animados (Pedro: hecho en Blender, ver CLAUDE.md). Si no cargan, queda el muñeco de bloques.
   const MODELS = {};
-  const MODEL_H = { pedro: 1.17, clara: 1.12, vigia: 1.14, sereno: 1.17, zorro: 1.19, corona: 0.4 };
+  const MODEL_H = { corona: 0.4 };
+  // Altura de la cabeza de cada personaje (hueso "head"). Se mide así y no por la caja del modelo, porque
+  // la mochila, el gorro o el tacho agrandaban la caja y el personaje salía más chico que los demás.
+  const HEAD_H = { pedro: 0.95, clara: 0.89, vigia: 0.92, sereno: 0.92, zorro: 0.97 };
   let onModel = null;
   function loadModel(kind, url) {
     if (!THREE.GLTFLoader || !THREE.SkeletonUtils) return Promise.resolve(false);
@@ -1760,7 +1889,9 @@ const CHARS = (() => {
           g.scene.children.forEach(o => { o.position.x -= c.x; o.position.z -= c.z; o.position.y -= box.min.y; });
           g.scene.traverse(o => { if (o.isMesh && o.material) { o.material.emissive = new THREE.Color(0xc8a050); o.material.emissiveIntensity = 0.55; } });
         }
-        MODELS[kind] = { gltf: g, scale: MODEL_H[kind] / (box.max.y - box.min.y) };
+        const head = HEAD_H[kind] && g.scene.getObjectByName('head');
+        if (head) g.scene.updateMatrixWorld(true);
+        MODELS[kind] = { gltf: g, scale: head ? HEAD_H[kind] / head.getWorldPosition(new THREE.Vector3()).y : (MODEL_H[kind] || 1.17) / (box.max.y - box.min.y) };
         if (onModel) onModel(kind);
         res(true);
       }, () => res(false));
@@ -2077,6 +2208,90 @@ const CHARS = (() => {
     r.chest.scale.y = ch.mode === 'idle' ? 1 + Math.sin(t * 2.2 + ch.seed) * 0.014 : 1;
   }
 
+  // ---------- La soga ----------
+  // Se hace a medida: se pone al personaje en la pose, se corta el cuerpo a la altura del pecho y la soga
+  // sigue ese contorno (cuerpo y brazos juntos). Va colgada del hueso del pecho, así se mueve con él.
+  const ROPES = {};
+  let ropeMat = null;
+  function ropeMaterial() {
+    if (ropeMat) return ropeMat;
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32; const x = c.getContext('2d');
+    x.fillStyle = '#d9b878'; x.fillRect(0, 0, 32, 32); x.lineWidth = 5; x.strokeStyle = '#8a6434';
+    for (let i = -32; i < 64; i += 16) { x.beginPath(); x.moveTo(i, 34); x.lineTo(i + 22, -2); x.stroke(); }
+    x.lineWidth = 2; x.strokeStyle = '#f3dca6'; for (let i = -40; i < 64; i += 16) { x.beginPath(); x.moveTo(i, 34); x.lineTo(i + 22, -2); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 1);
+    return ropeMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, emissive: 0x2a1c0a });
+  }
+  function hull2(P) {   // contorno convexo (cadena monótona)
+    P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const half = L => { const H = []; for (const p of L) { while (H.length > 1 && cr(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; };
+    return half(P).concat(half(P.slice().reverse()));
+  }
+  function ropeParts(kind, mode) {
+    const key = kind + mode; if (ROPES[key]) return ROPES[key];
+    const tmp = new THREE.Scene(), root = build(kind), ch = root.userData.ch; tmp.add(root); ch.mode = mode;
+    for (let i = 0; i < 12; i++) animateModel(ch, 0.1, i * 0.1);
+    root.updateMatrixWorld(true);
+    const chest = root.getObjectByName('chest'), neck = root.getObjectByName('neck');
+    const inv = new THREE.Matrix4().copy(chest.matrixWorld).invert(), top = neck.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv).y;
+    const pts = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b0 = new THREE.Vector3();
+    root.traverse(o => {
+      if (!o.isMesh || !o.geometry.attributes.position) return;
+      const p = o.geometry.attributes.position, S = p.normalized ? (p.array.BYTES_PER_ELEMENT === 2 ? 32767 : 127) : 1;
+      if (!o.isSkinnedMesh) {   // la mochila; lo que cuelga de la cintura o de la mano, no
+        let q = o, ok = false; while (q) { if (q === chest) ok = true; if (/hand|forearm|head/.test(q.name)) return; q = q.parent; }
+        if (ok) for (let i = 0; i < p.count; i += 2) pts.push(v.fromBufferAttribute(p, i).divideScalar(S).applyMatrix4(o.matrixWorld).applyMatrix4(inv).toArray());
+        return;
+      }
+      if (/eyebrow|low-poly|short0|beard|moustache|gorr|panuelo|braid|skirt|boots|shoes|flats/.test(o.material.name)) return;
+      const J = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, D = W.normalized ? (W.array.BYTES_PER_ELEMENT === 1 ? 255 : 65535) : 1;
+      const mats = o.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(b.matrixWorld, o.skeleton.boneInverses[i]));
+      const no = o.skeleton.bones.map(b => /hips|thigh|shin|foot|toe|head|neck|hand/.test(b.name));
+      for (let i = 0; i < p.count; i += 2) {
+        const w = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)], j = [J.getX(i), J.getY(i), J.getZ(i), J.getW(i)];
+        if (no[j[w.indexOf(Math.max(...w))]]) continue;
+        v.fromBufferAttribute(p, i).divideScalar(S).applyMatrix4(o.bindMatrix); a.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) if (w[k]) a.addScaledVector(b0.copy(v).applyMatrix4(mats[j[k]]), w[k] / D);
+        pts.push(a.applyMatrix4(inv).toArray());
+      }
+    });
+    if (mode !== 'tied') for (const x of [-0.05, 0.05]) for (let y = 0; y < 1.2; y += 0.02) pts.push(a.set(x, y, -0.2).applyMatrix4(root.matrixWorld).applyMatrix4(inv).toArray());   // el poste
+    const r = 0.021, out = [];
+    let front = null;
+    [0.30, 0.46, 0.62, 0.78].forEach((f, n) => {
+      const y0 = top * f, H = hull2(pts.filter(q => Math.abs(q[1] - y0) < top * 0.12).map(q => [q[0], q[2]]));
+      if (H.length < 5) return;
+      const cx = H.reduce((s, q) => s + q[0], 0) / H.length, cz = H.reduce((s, q) => s + q[1], 0) / H.length;
+      // el contorno por ángulo, un poco afuera, y suavizado
+      const N = 28, R = [];
+      for (let i = 0; i < N; i++) {
+        const t = i / N * Math.PI * 2, dx = Math.cos(t), dz = Math.sin(t); let best = 0;
+        for (let k = 0; k < H.length; k++) {
+          const A = H[k], B = H[(k + 1) % H.length], ex = B[0] - A[0], ez = B[1] - A[1], den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+          const px = A[0] - cx, pz = A[1] - cz, u = (px * ez - pz * ex) / den, w = (px * dz - pz * dx) / den; if (u > 0 && w >= -1e-6 && w <= 1 + 1e-6) best = Math.max(best, u);
+        }
+        R.push(best + r * 0.75);
+      }
+      const C = R.map((q, i) => { const t = i / N * Math.PI * 2; return new THREE.Vector3(cx + Math.cos(t) * q, y0 + Math.sin(t * 1 + n * 2.1) * 0.012, cz + Math.sin(t) * q); });
+      const curve = new THREE.CatmullRomCurve3(C, true);
+      out.push(new THREE.TubeGeometry(curve, 72, r, 7, true));
+      if (n === 1) front = C[Math.round(N / 4)].clone();
+    });
+    if (front) {   // nudo adelante, con las dos puntas colgando
+      const k = new THREE.TorusKnotGeometry(r * 1.15, r * 0.72, 40, 6); k.translate(front.x, front.y + top * 0.08, front.z + r * 0.9); out.push(k);
+      for (const sd of [-1, 1]) out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([front.clone().add(new THREE.Vector3(0, top * 0.08, r)), front.clone().add(new THREE.Vector3(sd * 0.05, -0.02, r * 2.2)), front.clone().add(new THREE.Vector3(sd * 0.065, -0.12, r * 1.8))]), 10, r * 0.8, 6, false));
+    }
+    tmp.remove(root); release(root);
+    return ROPES[key] = out;
+  }
+  function rope(root, mode) {
+    const chest = root.getObjectByName('chest'); if (!chest || !root.userData.ch.model) return null;
+    const g = new THREE.Group();
+    ropeParts(root.userData.ch.kind, mode).forEach(geo => { const m = new THREE.Mesh(geo, ropeMaterial()); m.castShadow = true; m.frustumCulled = false; g.add(m); });
+    chest.add(g); return g;
+  }
+
   function tick(dt, t) {
     for (let i = ALL.length - 1; i >= 0; i--) {
       const ch = ALL[i];
@@ -2090,7 +2305,7 @@ const CHARS = (() => {
     if (root && root.userData.ch) root.userData.ch.dead = true;
   }
 
-  return { build, tick, release, PAL, loadModel, has: k => !!MODELS[k], set onModel(f) { onModel = f; }, notify: k => onModel && onModel(k) };
+  return { build, rope, tick, release, PAL, loadModel, has: k => !!MODELS[k], set onModel(f) { onModel = f; }, notify: k => onModel && onModel(k) };
 })();
 
 // ===== ESCENARIOS: maquetas hechas en código =====
@@ -2303,7 +2518,7 @@ const DECOR = (() => {
     const glass = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.13, 0.11), new THREE.MeshStandardMaterial({ color: 0xffd58a, emissive: 0xffb04a, emissiveIntensity: 1.3 }));
     glass.position.y = 1.05; g.add(glass);
     if (withLight) { const l = new THREE.PointLight(0xffb45a, 1.0, 4.2, 2); l.position.y = 1.05; g.add(l); }
-    post.castShadow = true;
+    post.castShadow = true; g.scale.setScalar(1.4);   // más alto que las personas
     return g;
   }
 
@@ -2442,7 +2657,7 @@ const DECOR = (() => {
       return Math.hypot(x - ax - vx * t, y - ay - vy * t);
     };
     const clear = (x, y, m = 0.42) => nodes.every(n => Math.hypot(x - n.x, y - n.y) > m + 0.12) && segs.every(sg => dSeg(x, y, sg) > m);
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const hole = (fallback, make) => { const g = new THREE.Group(); g.add(fallback); return slot(g, make); };
     const [gx0, gy0, gx1, gy1] = box;
     const taken = [];   // lugares ocupados por piezas grandes, en casilleros
@@ -2553,7 +2768,7 @@ const DECOR = (() => {
   // ---------- Capítulo 1: la bodega ----------
   function bodega(board, toW, SP, hBridge) {
     slots = [];
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const hole = (fallback, make) => { const g = new THREE.Group(); g.add(fallback); return slot(g, make); };
     // la bodega: edificio de adobe con frontón escalonado y portón (kit de la finca hecho en Blender)
     add(TREN.piece('bodega_finca', { h: 2.9 }, () => galpon(4.6, 2.3, 1.45, 0.75)), 0.75, -1.38);
@@ -2759,7 +2974,7 @@ const DECOR = (() => {
   }
 
   function anden(board, toW, SP, ROOF) {
-    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, y = 0, ry = 0) => { const p = toW(gx, gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const W = (gx, gy) => toW(gx, gy);
     // andén de baldosas con línea amarilla de seguridad
     const a = W(-1.2, -0.75), b = W(7.6, 1.5);
@@ -3414,7 +3629,7 @@ const TREN = (() => {
     slots = slots.filter(s => !s.done);
     const filaMax = Math.max(...[...LV.nodes.values()].map(n => n.y));
     // lo que va delante de la última fila se corre hacia el que mira, para que no tape los puntos
-    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy > filaMax + 0.45 ? gy + (LVD.theme === 'via' ? 1.15 : 0.75) : gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; board.add(o); return o; };
+    const add = (o, gx, gy, ry = 0, y = 0) => { const p = toW(gx, gy > filaMax + 0.45 ? gy + (LVD.theme === 'via' ? 1.15 : 0.75) : gy); o.position.set(p.x, y, p.z); o.rotation.y = ry; o.userData.obst = true; board.add(o); return o; };
     const api = { tick: [], trains: [], doors: [] };
     const [bx0, by0, bx1, by1] = box;
     const W = (gx, gy) => toW(gx, gy), FAR = ENTORNO.FAR;
@@ -4008,7 +4223,7 @@ const TREN = (() => {
         [0.3, 1.35].forEach(y => { const t = new THREE.Mesh(new THREE.BoxGeometry(p1.x - p0.x, 0.04, 0.04), bar); t.position.set((p0.x + p1.x) / 2, y, p0.z); board.add(t); });
       });
       pino(bx0 + 0.5, by0 + 1.1); pino(bx1 - 0.5, by0 + 1.2); pino(bx1 - 0.5, 1.6); pino(bx0 + 0.45, 2.3, 2.4);
-      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 - 0.6, by1 - 0.5);
+      farola(1.5, by0 + 1.0); farola(4.6, by0 + 1.0); farola(bx1 + 0.35, by1 - 0.5);
       add(piece('cerro_gloria', { s: 0.5 }, null), bx1 - 1.7, by0 + 0.9);
     }
     if (scene === 'graderias') { farola(bx1 - 0.6, 3); farola(bx0 + 0.6, 3); }
@@ -4324,8 +4539,7 @@ function placeHostage(freed, anim) {
   const p = wp(LV.hostage), h = hostage.m, ch = chOf(h);
   hostage.post.position.set(p.x, p.y, p.z - 0.42);
   const tied = new THREE.Vector3(p.x, p.y, p.z - 0.16), free = new THREE.Vector3(p.x + 0.55, p.y, p.z - 0.55);
-  tieUp(h, !freed);
-  if (h.userData.rope) h.userData.rope.visible = !freed;
+  tieUp(h, !freed, 'idle');
   ch.mode = freed ? 'cheer' : 'idle';
   h.quaternion.setFromAxisAngle(Y, freed ? angleOf(0, 1) + 0.6 : 0);
   if (!anim) { h.position.copy(freed ? free : tied); return Promise.resolve(); }
@@ -4412,26 +4626,32 @@ const TIE_D = [[1, -1], [-1, 1], [-1, -1], [1, 1]];   // primero los costados vi
 function tiedSpot(i) {
   const e = state.en[i], used = new Set();
   state.en.forEach((o, j) => { if (j < i && !o.alive && o.pos === e.pos) used.add(j); });
-  const n = [...used].length;                    // si cayeron dos en el mismo punto, el segundo va a otra esquina
-  const [dx, dz] = TIE_D[n % 4];
-  const p = wp(e.pos), off = 0.92;
+  const n = [...used].length, p = wp(e.pos);     // si cayeron dos en el mismo punto, el segundo va a otra esquina
+  if (LVD.theme === 'teatro' && LVD.heights) {   // en las graderías no hay lugar adelante ni atrás: queda sentado a lo largo del escalón
+    const sx = n % 2 ? -1 : 1;
+    return { pos: new THREE.Vector3(p.x + sx * 0.55, p.y, p.z - 0.62), ang: angleOf(sx, 0) };
+  }
+  let ops = TIE_D.slice(n % 4).concat(TIE_D.slice(0, n % 4)), off = 0.92;
+  if (LVD.extra === 'acequia') {   // que no quede sentado en el agua
+    const ys = [...new Set([...LV.nodes.keys()].map(k => P(k)[1]))].sort((a, b) => a - b), y = P(e.pos)[1];
+    const lado = y === ys[0] ? -1 : y === ys[1] ? 1 : 0; if (lado) ops = ops.filter(d => d[1] === lado);
+  }
+  // que no quede encima de un farol, una barrica o un arbusto (ni él ni sus piernas)
+  const obst = board.children.filter(o => o.userData.obst).map(o => o.position);
+  const aire = ([dx, dz]) => Math.min(9, ...obst.map(o => Math.min(...[1, 1.55].map(k => Math.hypot(o.x - p.x - dx * off * k, o.z - p.z - dz * off * k)))));
+  const [dx, dz] = ops.find(d => aire(d) > 0.7) || ops.slice().sort((a, b) => aire(b) - aire(a))[0];
   return { pos: new THREE.Vector3(p.x + dx * off, p.y, p.z + dz * off), ang: angleOf(dx, dz) };
 }
-function tieUp(m, on) {
-  const ch = chOf(m);
-  if (!m.userData.rope) {
-    const rope = new THREE.Group(), mt = new THREE.MeshStandardMaterial({ color: 0xc8a46a, roughness: 0.9 });
-    [0.27, 0.36].forEach(y => { const t = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.022, 6, 20), mt); t.rotation.x = Math.PI / 2; t.position.set(0, y, -0.04); rope.add(t); });
-    m.add(rope); m.userData.rope = rope;
-  }
-  m.userData.rope.visible = on && ch.model;
+function tieUp(m, on, mode = 'tied') {
+  if (on && !m.userData.rope) m.userData.rope = CHARS.rope(m, mode);
+  if (m.userData.rope) m.userData.rope.visible = on;
   // el farol del sereno se apaga cuando lo atan
   m.traverse(o => { if (o.isPointLight) o.visible = !on; if (o.name === 'Farol') o.visible = !on; });
 }
 function placeTied(m, i) {
   const t = tiedSpot(i), ch = chOf(m);
   m.position.copy(t.pos);
-  if (ch.model && ch.kind !== 'zorro') { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }   // el Zorro no tiene clip de atado: queda tirado
+  if (ch.model) { m.quaternion.setFromAxisAngle(Y, t.ang); ch.mode = 'tied'; }
   else { m.quaternion.copy(lyingQuat()); ch.mode = 'down'; }
   tieUp(m, true);
 }
@@ -4449,8 +4669,14 @@ function badge(text, bg, fg, kind) {
   if (!BADGES[key]) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const x = cv.getContext('2d');
-    x.beginPath(); x.arc(64, 64, 54, 0, Math.PI * 2); x.fillStyle = bg; x.fill();
-    x.lineWidth = 6; x.strokeStyle = '#d8b25e'; x.stroke();
+    // medallón con relieve, como los carteles: canto oscuro, aro de oro, cara hundida y un brillo arriba
+    const disc = (y, r, f) => { x.beginPath(); x.arc(64, y, r, 0, Math.PI * 2); x.fillStyle = f; x.fill(); };
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 7; x.shadowOffsetY = 3; disc(66, 55, '#3a1c0b'); x.restore();
+    const oro = x.createLinearGradient(20, 8, 108, 118);
+    [[0, '#fff0b8'], [0.2, '#e9b94e'], [0.42, '#a86c17'], [0.56, '#f6d47c'], [0.78, '#b87a1f'], [1, '#6f420b']].forEach(([o, c]) => oro.addColorStop(o, c));
+    disc(61, 55, oro); disc(61, 47, '#2c1307'); disc(62, 45.5, bg);
+    const br = x.createLinearGradient(0, 16, 0, 108); br.addColorStop(0, 'rgba(0,0,0,.4)'); br.addColorStop(0.16, 'rgba(255,255,255,.28)'); br.addColorStop(0.5, 'rgba(255,255,255,0)'); br.addColorStop(1, 'rgba(0,0,0,.3)');
+    disc(62, 45.5, br);
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
     if (kind === 'luz') {   // palanca de luces: foquito prendido o apagado
       const on = text === 'on';
@@ -4466,7 +4692,7 @@ function badge(text, bg, fg, kind) {
     const t = new THREE.CanvasTexture(cv);
     BADGES[key] = new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
   }
-  const s = new THREE.Sprite(BADGES[key]); s.scale.set(0.72, 0.72, 1); s.renderOrder = 5;
+  const s = new THREE.Sprite(BADGES[key]); s.scale.set(0.8, 0.8, 1); s.renderOrder = 5;
   return s;
 }
 function drawMarkers() {
@@ -4603,7 +4829,7 @@ async function knockOut(m, dir, i) {
   await tween(260, u => { tipQuat(m, dir, ease(u), base); m.position.copy(p0).addScaledVector(dir, 0.35 * u); });
   const t = tiedSpot(i), p1 = m.position.clone(), q1 = m.quaternion.clone();
   const q2 = new THREE.Quaternion().setFromAxisAngle(Y, t.ang);
-  if (chOf(m).model) chOf(m).mode = 'tied';
+  if (chOf(m).model) { chOf(m).mode = 'tied'; tieUp(m, true); }
   await tween(380, u => {
     const e = ease(u);
     m.position.lerpVectors(p1, t.pos, e); m.position.y += Math.sin(Math.PI * u) * 0.35;
@@ -4794,7 +5020,7 @@ function afterTurn() {
     if (!prevBest || n < prevBest) { best[idx] = n; saveBest(); }
     const perfect = n === min;
     const grapes = perfect ? 3 : n <= min + 2 ? 2 : 1;
-    $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<svg class="${k < grapes ? '' : 'off'}" viewBox="0 0 34 40"><use href="#uva"/></svg>`).join('');
+    $('#winGrapes').innerHTML = [0, 1, 2].map(k => `<img src="ui/racimo.webp" alt="" class="${k < grapes ? 'on' : 'off'}" style="--i:${k}">`).join('');
     $('#winGrapes').setAttribute('aria-label', `${grapes} de 3 racimos`);
     $('#winTitle').textContent = perfect ? '¡Perfecto!' : '¡Pasaste!';
     $('#winMoves').textContent = n; $('#winMin').textContent = min;
@@ -4919,7 +5145,7 @@ function openLevels() {
     const li = document.createElement('li'); li.className = 'chap-block';
     const [n, name] = g.key.split(' · ');
     const head = document.createElement('div'); head.className = 'chap-head';
-    if (g.art) head.style.backgroundImage = `url("${g.art}")`;
+    if (g.art) head.style.setProperty('--art', `url("${g.art}")`);
     head.innerHTML = '<span><small></small></span>';
     head.querySelector('span').append(name || n); head.querySelector('small').textContent = name ? n : '';
     const tiles = document.createElement('div'); tiles.className = 'tiles';
@@ -4927,7 +5153,7 @@ function openLevels() {
       const b = document.createElement('button'); b.className = 'tile';
       b.setAttribute('aria-current', i === idx ? 'true' : 'false');
       const gr = grapesFor(i);
-      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<i class="${k < gr ? 'on' : ''}"></i>`).join('')}</span>`;
+      b.innerHTML = `<span class="n">${i + 1}</span><span class="t"></span><span class="g" aria-label="${gr} de 3 racimos">${[0, 1, 2].map(k => `<img src="ui/racimo-chico.webp" alt="" class="${k < gr ? 'on' : 'off'}">`).join('')}</span>`;
       b.querySelector('.t').textContent = LEVELS[i].name;
       b.onclick = () => buildLevel(i);
       tiles.appendChild(b);
@@ -5067,7 +5293,7 @@ function setupPicker() {
   const gx = glowC.getContext('2d'), gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
   gg.addColorStop(0, 'rgba(255,190,150,.32)'); gg.addColorStop(1, 'rgba(255,190,150,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1.5, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2; pool.scale.set(1.25, 0.8, 1); pool.position.y = 0.002; s.add(pool);
+  pool.rotation.x = -Math.PI / 2; pool.scale.set(0.7, 0.5, 1); pool.position.y = 0.002; s.add(pool);
   const c = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   c.position.set(0, 1.25, 3.7); c.lookAt(0, 0.58, 0);
   const pedro = CHARS.build('pedro'); pedro.position.x = -0.6; s.add(pedro);
@@ -5080,7 +5306,8 @@ function renderPicker(t) {
   if (!W || !H) return;
   if (pkCanvas.width !== Math.round(W * pk.r.getPixelRatio())) { pk.r.setSize(W, H, false); }
   // encuadre: los dos enteros, con los pies a 3/4 de la altura (abajo van los botones con los nombres)
-  const asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.05 / (k * asp), 2.0 / k), vh = k * d, cy = 0.27 * vh;
+  // (con el celular acostado los botones ocupan más, así que van un poco más arriba y más lejos)
+  const bajo = H < 400, asp = W / H, k = Math.tan(Math.PI / 12) * 2, d = Math.max(2.15 / (k * asp), (bajo ? 2.05 : 2.0) / k), vh = k * d, cy = (bajo ? 0.2 : 0.27) * vh;
   pk.c.aspect = asp; pk.c.fov = 30;
   pk.c.position.set(0, cy + 0.55, d); pk.c.lookAt(0, cy, 0);
   pk.c.updateProjectionMatrix();

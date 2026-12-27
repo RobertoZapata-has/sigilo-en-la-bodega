@@ -9,7 +9,7 @@ const conTiempo = (p, ms) => new Promise((ok, mal) => {
   p.then(r => { clearTimeout(t); ok(r); }, err => { clearTimeout(t); mal(err); });
 });
 const LOCAL = ['./', 'index.html', 'manifest.json', 'pedro_model.js', 'clara_model.js', 'vigia_model.js', 'sereno_model.js',
-  'zorro_model.js', 'corona_model.js', 'escenario_model.js', 'trasandino_model.js', 'playa_model.js', 'via_model.js', 'teatro_model.js', 'finca_model.js', 'entorno_model.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'zorro_model.js', 'corona_model.js', 'escenario_model.js', 'trasandino_model.js', 'playa_model.js', 'via_model.js', 'teatro_model.js', 'finca_model.js', 'entorno_model.js', 'ui/madera.jpg', 'ui/racimo.webp', 'ui/racimo-chico.webp', 'icons/icon-192.png', 'icons/icon-512.png'];
 const CDN = ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
   'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js'];
